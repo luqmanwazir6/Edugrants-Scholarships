@@ -57,7 +57,7 @@ export function Footer() {
         </div>
 
         <div className="mt-8 border-t border-white/10 pt-6 text-center text-xs text-slate-400 sm:text-left">
-          © {CURRENT_YEAR} Edugrants · Dera Ismail Khan Student Scholarship Support (Frontend Demo).
+          © {CURRENT_YEAR} Scholar Motive · Dera Ismail Khan Student Scholarship Support (Frontend Demo).
         </div>
       </div>
 
@@ -70,7 +70,7 @@ export function Footer() {
         <div className="space-y-3 text-sm leading-relaxed text-[#64748B]">
           {legalModal === 'privacy' ? (
             <p>
-              Edugrants stores demo student application drafts, documents, and payment
+              Scholar Motive stores demo student application drafts, documents, and payment
               references locally in your browser during this frontend phase. Secure
               server-side storage will be added in the backend phase.
             </p>

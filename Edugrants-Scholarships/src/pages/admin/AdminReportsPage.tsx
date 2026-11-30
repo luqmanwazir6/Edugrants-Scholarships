@@ -41,7 +41,7 @@ export function AdminReportsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'edugrants-applications-report.csv';
+    link.download = 'scholar-motive-applications-report.csv';
     link.click();
     URL.revokeObjectURL(url);
     pushToast({

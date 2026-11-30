@@ -48,7 +48,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         </div>
 
         <p className="relative z-10 text-xs text-white/80">
-          © {CURRENT_YEAR} Edugrants · Dera Ismail Khan, Pakistan
+          © {CURRENT_YEAR} Scholar Motive · Dera Ismail Khan, Pakistan
         </p>
       </div>
 
@@ -74,7 +74,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
 
           <p className="mt-6 text-center text-xs text-[#64748B]">
             <Link to="/" className="font-semibold text-[#2F80ED] hover:underline">
-              ← Return to Edugrants Homepage
+              ← Return to Scholar Motive Homepage
             </Link>
           </p>
         </div>

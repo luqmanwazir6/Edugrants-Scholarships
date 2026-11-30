@@ -84,7 +84,7 @@ function RouteFallback() {
     <div className="flex min-h-screen items-center justify-center bg-[#F5F9FF]">
       <div className="flex flex-col items-center gap-3">
         <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#2F80ED]/25 border-t-[#2F80ED]" />
-        <p className="text-xs font-semibold text-[#64748B]">Loading Edugrants...</p>
+        <p className="text-xs font-semibold text-[#64748B]">Loading Scholar Motive...</p>
       </div>
     </div>
   );

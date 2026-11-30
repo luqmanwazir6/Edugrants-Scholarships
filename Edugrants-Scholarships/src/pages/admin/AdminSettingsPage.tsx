@@ -40,7 +40,7 @@ export function AdminSettingsPage() {
   };
 
   const handleResetDemo = () => {
-    localStorage.removeItem('edugrants-simplified-dik-v3');
+    localStorage.removeItem('scholar-motive-dik-v1');
     pushToast({
       title: 'Demo dataset reset',
       description: 'Reloading initial state...',

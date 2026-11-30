@@ -29,7 +29,8 @@ export function BrandLogo({ to = '/', light = false, size = 'md' }: BrandLogoPro
           light ? 'text-white' : 'text-[#14213D]',
         )}
       >
-        Edu<span className="text-[#2F80ED]">grants</span>
+        Scholar{' '}
+        <span className={light ? 'text-[#FFC928]' : 'text-[#2F80ED]'}>Motive</span>
       </span>
     </Link>
   );

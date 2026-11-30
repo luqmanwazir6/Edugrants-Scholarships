@@ -2,10 +2,10 @@ import type { AdminPlatformSettings, AdminReportMetric } from '@/types/admin';
 import type { SubmittedApplication } from '@/types/application';
 
 export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
-  platformTitle: 'Edugrants D.I. Khan',
+  platformTitle: 'Scholar Motive D.I. Khan',
   district: 'Dera Ismail Khan, KP, Pakistan',
   contactPhone: '+92 966 000000 (Demo)',
-  contactEmail: 'support@edugrants-dik.example',
+  contactEmail: 'support@scholarmotive.example',
   defaultPaymentRequired: true,
   defaultApplicationFeePkr: 250,
   globalPaymentInstructions:
@@ -14,7 +14,7 @@ export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
     {
       id: 'pm-easypaisa',
       name: 'Easypaisa',
-      accountTitle: 'Edugrants D.I. Khan Demo Account',
+      accountTitle: 'Scholar Motive D.I. Khan Demo Account',
       accountNumber: '0345-0000000 (Demo)',
       instructions: 'Send via Easypaisa App → Transfer → Enter TID below.',
       enabled: true,
@@ -22,7 +22,7 @@ export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
     {
       id: 'pm-jazzcash',
       name: 'JazzCash',
-      accountTitle: 'Edugrants D.I. Khan Demo Account',
+      accountTitle: 'Scholar Motive D.I. Khan Demo Account',
       accountNumber: '0300-0000000 (Demo)',
       instructions: 'Send via JazzCash Mobile Account → Enter TID below.',
       enabled: true,
@@ -30,7 +30,7 @@ export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
     {
       id: 'pm-bank',
       name: 'Bank Transfer',
-      accountTitle: 'Edugrants Scholarship Desk (Demo)',
+      accountTitle: 'Scholar Motive Scholarship Desk (Demo)',
       accountNumber: 'PK00-DEMO-0000-1234-5678',
       instructions: 'Transfer via IBFT or branch slip and upload receipt photo.',
       enabled: true,

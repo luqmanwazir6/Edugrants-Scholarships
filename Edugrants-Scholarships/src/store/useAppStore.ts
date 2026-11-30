@@ -206,7 +206,7 @@ export const useAppStore = create<AppState>()(
           id: `app-${Date.now()}`,
           referenceNumber: refNum,
           scholarshipId: scholarship?.id ?? 'custom',
-          scholarshipTitle: scholarship?.title ?? 'Edugrants D.I. Khan Scholarship',
+          scholarshipTitle: scholarship?.title ?? 'Scholar Motive D.I. Khan Scholarship',
           status: 'Submitted',
           submittedAt: today,
           personal: {
@@ -520,7 +520,7 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'edugrants-simplified-dik-v3',
+      name: 'scholar-motive-dik-v1',
       partialize: (state) => ({
         scholarships: state.scholarships,
         institutions: state.institutions,

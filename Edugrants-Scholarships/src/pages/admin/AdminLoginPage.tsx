@@ -22,7 +22,7 @@ export function AdminLoginPage() {
   } = useForm<AdminLoginValues>({
     resolver: zodResolver(adminLoginSchema),
     defaultValues: {
-      email: 'admin@edugrants-dik.example',
+      email: 'admin@scholarmotive.example',
       password: 'admin123',
     },
   });

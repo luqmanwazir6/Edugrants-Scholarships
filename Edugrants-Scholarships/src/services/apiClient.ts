@@ -1,7 +1,7 @@
 import type { ApiErrorPayload } from '@/types/api';
 
 export const API_CONFIG = {
-  baseUrl: import.meta.env.VITE_API_BASE_URL ?? 'https://api.edugrants.example/v1',
+  baseUrl: import.meta.env.VITE_API_BASE_URL ?? 'https://api.scholarmotive.example/v1',
   useMockApi: import.meta.env.VITE_ENABLE_MOCK_API !== 'false',
   timeoutMs: 12000,
 };

@@ -11,13 +11,13 @@ export function AboutPage() {
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3.5 py-1 text-xs font-semibold">
             <GraduationCap className="h-4 w-4 text-[#FFC928]" />
-            About Edugrants · Dera Ismail Khan
+            About Scholar Motive · Dera Ismail Khan
           </span>
           <h1 className="mt-4 text-3xl font-extrabold sm:text-4xl">
             Simple scholarship support for Classes 9–12
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm text-white/90 sm:text-base">
-            Edugrants makes applying for school and intermediate college scholarships
+            Scholar Motive makes applying for school and intermediate college scholarships
             in Dera Ismail Khan straightforward, mobile-friendly, and transparent.
           </p>
         </div>
@@ -26,11 +26,11 @@ export function AboutPage() {
       <section className="mx-auto max-w-4xl space-y-6 px-4 py-12 sm:px-6">
         <Card padding="lg" className="space-y-4">
           <h2 className="text-xl font-extrabold text-[#14213D]">
-            Why Edugrants is kept simple
+            Why Scholar Motive is kept simple
           </h2>
           <p className="text-sm leading-relaxed text-[#64748B]">
             Students in Class 9, Class 10, Class 11, and Class 12 should not need to
-            navigate complicated portals just to apply for support. On Edugrants, you
+            navigate complicated portals just to apply for support. On Scholar Motive, you
             can complete one guided step-by-step form, upload only the documents your
             chosen scholarship requires, complete the fee step if applicable, and
             receive an instant application reference number.
