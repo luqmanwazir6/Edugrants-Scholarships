@@ -23,8 +23,8 @@ export function NotFoundPage() {
               Back to Home
             </Button>
           </Link>
-          <Link to="/scholarships">
-            <Button variant="outline">Browse Scholarships</Button>
+          <Link to="/apply">
+            <Button variant="outline">Start Application</Button>
           </Link>
         </div>
       </div>

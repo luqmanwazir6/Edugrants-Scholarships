@@ -12,36 +12,18 @@ export const scholarshipFormSchema = z.object({
   ]),
   status: z.enum(['Open', 'Closing Soon', 'Draft', 'Closed']),
   institutionScope: z.string().trim().min(3, 'Institution eligibility scope required'),
-  institutionCategory: z.enum([
-    'All D.I. Khan Institutions',
-    'Government Schools & Colleges',
-    'Private & Semi-Govt Institutions',
-    'Girls Institutions',
-    'Selected Institutions',
-  ]),
-  tehsil: z.string().trim().min(2, 'Tehsil / area is required'),
   classLevels: z
     .array(z.enum(['Class 9', 'Class 10', 'Class 11', 'Class 12']))
     .min(1, 'Select at least one class (9–12)'),
-  awardAmount: z.string().trim().min(2, 'Award amount or support benefit required'),
-  benefitCategory: z.enum([
-    'Cash Stipend',
-    'Fee Waiver',
-    'Books & Materials',
-    'Mixed Support',
-  ]),
+  awardAmount: z.string().trim().min(2, 'Scholarship support / amount required'),
   minPercentage: z.coerce.number().min(0).max(100),
-  maxMonthlyIncomePkr: z.string().trim(),
+  deadline: z.string().trim().min(8, 'Deadline date is required'),
   academicRequirementNote: z.string().trim().min(4, 'Academic requirement summary required'),
   financialCriteriaNote: z.string().trim().min(4, 'Financial criteria summary required'),
-  deadline: z.string().trim().min(8, 'Deadline date is required'),
-  streamsText: z.string().trim().min(2, 'Provide at least one stream'),
-  whoGetsItText: z.string().trim().min(5, 'Specify who qualifies'),
-  whoDoesNotGetItText: z.string().trim().min(5, 'Specify who does not qualify'),
+  collectSupportInfo: z.boolean(),
+  paymentRequired: z.boolean(),
+  applicationFeePkr: z.coerce.number().min(0).max(10000),
   description: z.string().trim().min(15, 'Description must be at least 15 characters'),
-  officialUrl: z.string().trim().url('Enter a valid URL (https://...)'),
-  featured: z.boolean(),
-  verified: z.boolean(),
 });
 
 export type ScholarshipFormValues = z.infer<typeof scholarshipFormSchema>;
@@ -64,7 +46,6 @@ export const institutionFormSchema = z.object({
     .array(z.enum(['Class 9', 'Class 10', 'Class 11', 'Class 12']))
     .min(1, 'Select at least one offered class'),
   contactInfo: z.string().trim().min(3, 'Contact info or placeholder required'),
-  highlight: z.string().trim().min(5, 'Summary highlight is required'),
   verifiedEntry: z.boolean(),
   isDemoEntry: z.boolean(),
 });

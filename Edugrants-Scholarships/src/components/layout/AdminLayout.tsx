@@ -1,24 +1,25 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Award,
   BarChart3,
   Building2,
   ClipboardCheck,
+  CreditCard,
   FileCheck2,
   GraduationCap,
   Home,
   LayoutDashboard,
+  LogOut,
   Menu,
   Settings,
   ShieldCheck,
-  UserCheck,
   Users,
   X,
 } from 'lucide-react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { BrandLogo } from '@/components/shared/BrandLogo';
 import { Badge } from '@/components/ui/Badge';
+import { useAppStore } from '@/store/useAppStore';
 import { cn } from '@/utils/cn';
 
 interface AdminLayoutProps {
@@ -29,18 +30,29 @@ interface AdminLayoutProps {
 
 const adminNav = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
+  { label: 'Applications', to: '/admin/applications', icon: ClipboardCheck, end: false },
   { label: 'Students', to: '/admin/students', icon: Users, end: false },
   { label: 'Schools & Colleges', to: '/admin/institutions', icon: Building2, end: false },
   { label: 'Scholarships', to: '/admin/scholarships', icon: GraduationCap, end: false },
-  { label: 'Applications', to: '/admin/applications', icon: ClipboardCheck, end: false },
-  { label: 'Document Verification', to: '/admin/documents', icon: FileCheck2, end: false },
-  { label: 'Scholarship Awards', to: '/admin/awards', icon: Award, end: false },
+  { label: 'Documents', to: '/admin/documents', icon: FileCheck2, end: false },
+  { label: 'Payments', to: '/admin/payments', icon: CreditCard, end: false },
   { label: 'Reports', to: '/admin/reports', icon: BarChart3, end: false },
   { label: 'Settings', to: '/admin/settings', icon: Settings, end: false },
 ];
 
 export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const navigate = useNavigate();
+  const adminAuthenticated = useAppStore((s) => s.adminAuthenticated);
+  const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
+
+  useEffect(() => {
+    if (!adminAuthenticated) {
+      navigate('/admin/login', { replace: true });
+    }
+  }, [adminAuthenticated, navigate]);
+
+  if (!adminAuthenticated) return null;
 
   const renderLinks = (onClick?: () => void) => (
     <nav className="space-y-1" aria-label="Admin Navigation">
@@ -69,6 +81,11 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
     </nav>
   );
 
+  const handleLogout = () => {
+    setAdminAuthenticated(false);
+    navigate('/admin/login');
+  };
+
   return (
     <div className="min-h-screen bg-[#F5F9FF]">
       <div className="mx-auto flex max-w-[1440px]">
@@ -78,7 +95,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
               <BrandLogo to="/admin" light />
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#FFC928]">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                D.I. Khan Admin Console
+                Admin Dashboard
               </span>
             </div>
             {renderLinks()}
@@ -86,19 +103,20 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
 
           <div className="space-y-2 border-t border-white/10 pt-4">
             <Link
-              to="/dashboard"
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
-            >
-              <UserCheck className="h-4 w-4 text-[#69B3F0]" />
-              <span>Student Hub</span>
-            </Link>
-            <Link
               to="/"
               className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
             >
               <Home className="h-4 w-4" />
               <span>Public Website</span>
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-red-500/20 hover:text-white"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign Out</span>
+            </button>
           </div>
         </aside>
 
@@ -124,10 +142,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <Badge variant="yellow">Frontend Demo Mode</Badge>
-              <span className="hidden rounded-full bg-[#14213D] px-3 py-1.5 text-xs font-semibold text-white sm:inline-flex">
-                D.I. Khan Admin
-              </span>
+              <Badge variant="yellow">Admin Demo</Badge>
             </div>
           </header>
 
@@ -168,21 +183,21 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
               </div>
               <div className="space-y-2 border-t border-white/10 pt-4">
                 <Link
-                  to="/dashboard"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300"
-                >
-                  <UserCheck className="h-4 w-4 text-[#69B3F0]" />
-                  <span>Student Hub</span>
-                </Link>
-                <Link
                   to="/"
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300"
                 >
                   <Home className="h-4 w-4" />
-                  <span>Public Homepage</span>
+                  <span>Public Website</span>
                 </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Sign Out</span>
+                </button>
               </div>
             </motion.aside>
           </div>

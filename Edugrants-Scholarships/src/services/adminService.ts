@@ -1,20 +1,13 @@
-import { ADMIN_ACTIVITIES, ADMIN_STUDENTS } from '@/data/admin';
 import { API_CONFIG, apiRequest } from './apiClient';
-import type { AdminActivity, AdminStudentRecord } from '@/types/admin';
+import { useAppStore } from '@/store/useAppStore';
 import type { ApiResponse } from '@/types/api';
+import type { SubmittedApplication } from '@/types/application';
 
 export const adminService = {
-  async listStudents(): Promise<ApiResponse<AdminStudentRecord[]>> {
+  async listApplications(): Promise<ApiResponse<SubmittedApplication[]>> {
     if (!API_CONFIG.useMockApi) {
-      return apiRequest<ApiResponse<AdminStudentRecord[]>>('/admin/students');
+      return apiRequest<ApiResponse<SubmittedApplication[]>>('/admin/applications');
     }
-    return { data: ADMIN_STUDENTS };
-  },
-
-  async listActivities(): Promise<ApiResponse<AdminActivity[]>> {
-    if (!API_CONFIG.useMockApi) {
-      return apiRequest<ApiResponse<AdminActivity[]>>('/admin/activities');
-    }
-    return { data: ADMIN_ACTIVITIES };
+    return { data: useAppStore.getState().submittedApplications };
   },
 };

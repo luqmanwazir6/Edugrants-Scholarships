@@ -1,20 +1,33 @@
 import { Badge } from '@/components/ui/Badge';
-import type { ApplicationStatus } from '@/types/application';
+import type { ApplicationStatus, PaymentStatus } from '@/types/application';
 
-const statusVariantMap: Record<
+const appStatusVariant: Record<
   ApplicationStatus,
-  'neutral' | 'sky' | 'blue' | 'purple' | 'yellow' | 'success' | 'danger'
+  'sky' | 'blue' | 'yellow' | 'purple' | 'success' | 'danger'
 > = {
-  Draft: 'neutral',
   Submitted: 'sky',
   'Under Review': 'blue',
   'Documents Required': 'yellow',
   Verified: 'purple',
   Approved: 'success',
   Rejected: 'danger',
-  Awarded: 'success',
+};
+
+const payStatusVariant: Record<
+  PaymentStatus,
+  'neutral' | 'yellow' | 'success' | 'danger' | 'sky'
+> = {
+  Unpaid: 'neutral',
+  'Pending Verification': 'yellow',
+  Paid: 'success',
+  Rejected: 'danger',
+  Refund: 'sky',
 };
 
 export function StatusBadge({ status }: { status: ApplicationStatus }) {
-  return <Badge variant={statusVariantMap[status]}>{status}</Badge>;
+  return <Badge variant={appStatusVariant[status]}>{status}</Badge>;
+}
+
+export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
+  return <Badge variant={payStatusVariant[status]}>{status}</Badge>;
 }

@@ -12,31 +12,41 @@ export function AdminDocumentsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [reasonInput, setReasonInput] = useState('');
 
-  const studentProfile = useAppStore((s) => s.studentProfile);
-  const reviewStudentDoc = useAppStore((s) => s.reviewStudentDocument);
+  const applications = useAppStore((s) => s.submittedApplications);
+  const verifyDoc = useAppStore((s) => s.verifyApplicationDocument);
 
-  const docs = studentProfile.documents.filter((d) =>
-    statusFilter === 'all' ? true : d.status === statusFilter,
+  const flatDocs = applications.flatMap((app) =>
+    app.documents.map((doc) => ({
+      appId: app.id,
+      refNum: app.referenceNumber,
+      studentName: app.personal.fullName,
+      classLevel: app.school.currentClass,
+      doc,
+    })),
+  );
+
+  const filtered = flatDocs.filter((item) =>
+    statusFilter === 'all' ? true : item.doc.status === statusFilter,
   );
 
   return (
     <AdminLayout
-      title="Document Verification Queue"
-      subtitle="Verify student-uploaded marksheets, B-Forms, Bonafide letters, and Income Certificates."
+      title="Documents Verification"
+      subtitle="Verify or reject student marksheets, B-Forms, school certificates, and income proofs."
     >
       <div className="space-y-6">
         <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="flex-1 max-w-md">
             <Input
-              label="Rejection Reason (used when clicking Reject)"
-              placeholder="e.g., Principal signature missing on Bonafide Certificate"
+              label="Rejection Reason (applied when clicking Reject)"
+              placeholder="e.g., Stamp not clear — please re-upload"
               value={reasonInput}
               onChange={(e) => setReasonInput(e.target.value)}
             />
           </div>
           <div className="w-52">
             <Select
-              label="Filter by Status"
+              label="Filter Status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               options={[
@@ -51,9 +61,9 @@ export function AdminDocumentsPage() {
         </Card>
 
         <div className="space-y-3">
-          {docs.map((doc) => (
+          {filtered.map(({ appId, refNum, studentName, classLevel, doc }) => (
             <Card
-              key={doc.id}
+              key={`${appId}-${doc.id}`}
               className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
             >
               <div className="flex items-start gap-3">
@@ -62,7 +72,7 @@ export function AdminDocumentsPage() {
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-bold text-[#14213D]">{doc.name}</p>
+                    <p className="font-bold text-[#14213D]">{doc.fileName}</p>
                     <Badge
                       variant={
                         doc.status === 'Verified'
@@ -76,8 +86,7 @@ export function AdminDocumentsPage() {
                     </Badge>
                   </div>
                   <p className="text-xs text-[#64748B]">
-                    Student: {studentProfile.fullName} ({studentProfile.currentClass}) ·{' '}
-                    {doc.category} · {doc.fileSize}
+                    {refNum} · {studentName} ({classLevel}) · {doc.label} ({doc.requirement})
                   </p>
                   {doc.rejectionReason && (
                     <p className="mt-1 text-xs font-medium text-red-600">
@@ -91,7 +100,7 @@ export function AdminDocumentsPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => reviewStudentDoc(doc.id, 'Verified')}
+                  onClick={() => verifyDoc(appId, doc.id, 'Verified')}
                   leftIcon={<CheckCircle2 className="h-4 w-4 text-[#16A34A]" />}
                 >
                   Verify
@@ -100,11 +109,12 @@ export function AdminDocumentsPage() {
                   size="sm"
                   variant="outline"
                   onClick={() =>
-                    reviewStudentDoc(
+                    verifyDoc(
+                      appId,
                       doc.id,
                       'Rejected',
                       reasonInput.trim() ||
-                        'Document unreadable or unverified — please re-upload.',
+                        'Document unreadable or incomplete — please re-upload.',
                     )
                   }
                   leftIcon={<XCircle className="h-4 w-4 text-red-600" />}

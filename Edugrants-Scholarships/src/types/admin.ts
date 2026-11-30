@@ -1,87 +1,50 @@
-import type { ApplicationStatus } from './application';
 import type { ClassLevel, DocumentCategory } from './scholarship';
-import type { DocumentStatus } from './student';
 
-export interface AdminStudentRecord {
+export interface PaymentMethodConfig {
   id: string;
-  fullName: string;
-  guardianName: string;
-  email: string;
-  phone: string;
-  schoolOrCollege: string;
-  classLevel: ClassLevel;
-  obtainedMarks: number;
-  totalMarks: number;
-  percentage: number;
-  monthlyIncomePkr: number;
-  documentsSubmitted: number;
-  documentsRequired: number;
-  applicationsCount: number;
-  profileCompletion: number;
-  verificationStatus: 'Verified' | 'Pending Review' | 'Documents Missing';
-  joinedAt: string;
+  name: string;
+  accountTitle: string;
+  accountNumber: string;
+  instructions: string;
+  enabled: boolean;
 }
 
-export interface AdminApplicationReviewItem {
-  id: string;
-  scholarshipId: string;
-  scholarshipTitle: string;
-  studentId: string;
-  studentName: string;
-  guardianName: string;
-  classLevel: ClassLevel;
-  schoolOrCollege: string;
-  obtainedMarks: number;
-  totalMarks: number;
-  percentage: number;
-  monthlyIncomePkr: number;
-  status: ApplicationStatus;
-  submittedAt: string;
-  internalNotes: string;
-  requestedDocsMessage?: string;
-  documents: Array<{
-    id: string;
-    name: string;
-    category: DocumentCategory;
-    status: DocumentStatus;
-    rejectionReason?: string;
-  }>;
-  history: Array<{ id: string; action: string; date: string; by: string }>;
-}
-
-export type AwardStatus =
-  | 'Approved'
-  | 'Pending Distribution'
-  | 'Distributed'
-  | 'Completed'
-  | 'Cancelled';
-
-export interface ScholarshipAwardRecord {
-  id: string;
-  studentId: string;
-  studentName: string;
-  classLevel: ClassLevel;
-  schoolOrCollege: string;
-  scholarshipId: string;
-  scholarshipTitle: string;
-  benefitType: 'Cash Stipend' | 'Fee Waiver' | 'Books & Materials' | 'Exam Fee Support';
-  awardValue: string;
-  awardDate: string;
-  status: AwardStatus;
-  remarks: string;
-}
-
-export interface AdminActivity {
-  id: string;
-  actor: string;
-  action: string;
-  target: string;
-  timestamp: string;
-  category: 'scholarship' | 'student' | 'report' | 'award' | 'institution';
+export interface AdminPlatformSettings {
+  platformTitle: string;
+  district: string;
+  contactPhone: string;
+  contactEmail: string;
+  defaultPaymentRequired: boolean;
+  defaultApplicationFeePkr: number;
+  globalPaymentInstructions: string;
+  paymentMethods: PaymentMethodConfig[];
+  defaultRequiredDocCategories: DocumentCategory[];
+  defaultOptionalDocCategories: DocumentCategory[];
+  requireSupportSectionByDefault: boolean;
 }
 
 export interface AdminReportMetric {
   label: string;
   value: number;
   secondaryValue?: number;
+}
+
+export interface ContactInquiry {
+  id: string;
+  name: string;
+  phone: string;
+  subject: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface StudentSummaryRow {
+  studentName: string;
+  phone: string;
+  guardianName: string;
+  classLevel: ClassLevel;
+  schoolOrCollege: string;
+  percentage: number;
+  applicationsCount: number;
+  documentsCount: number;
 }

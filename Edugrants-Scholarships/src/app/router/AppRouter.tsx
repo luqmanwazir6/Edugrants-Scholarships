@@ -3,21 +3,6 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { HomePage } from '@/pages/home/HomePage';
 
-const ScholarshipsPage = lazy(() =>
-  import('@/pages/scholarships/ScholarshipsPage').then((m) => ({
-    default: m.ScholarshipsPage,
-  })),
-);
-const ScholarshipDetailsPage = lazy(() =>
-  import('@/pages/scholarship-details/ScholarshipDetailsPage').then((m) => ({
-    default: m.ScholarshipDetailsPage,
-  })),
-);
-const InstitutionsPage = lazy(() =>
-  import('@/pages/institutions/InstitutionsPage').then((m) => ({
-    default: m.InstitutionsPage,
-  })),
-);
 const ApplyScholarshipPage = lazy(() =>
   import('@/pages/apply/ApplyScholarshipPage').then((m) => ({
     default: m.ApplyScholarshipPage,
@@ -28,59 +13,19 @@ const AboutPage = lazy(() =>
     default: m.AboutPage,
   })),
 );
-const LoginPage = lazy(() =>
-  import('@/pages/auth/LoginPage').then((m) => ({
-    default: m.LoginPage,
+const ContactPage = lazy(() =>
+  import('@/pages/contact/ContactPage').then((m) => ({
+    default: m.ContactPage,
   })),
 );
-const SignupPage = lazy(() =>
-  import('@/pages/auth/SignupPage').then((m) => ({
-    default: m.SignupPage,
+const StatusLookupPage = lazy(() =>
+  import('@/pages/status/StatusLookupPage').then((m) => ({
+    default: m.StatusLookupPage,
   })),
 );
-const ForgotPasswordPage = lazy(() =>
-  import('@/pages/auth/ForgotPasswordPage').then((m) => ({
-    default: m.ForgotPasswordPage,
-  })),
-);
-const ResetPasswordPage = lazy(() =>
-  import('@/pages/auth/ResetPasswordPage').then((m) => ({
-    default: m.ResetPasswordPage,
-  })),
-);
-const DashboardOverviewPage = lazy(() =>
-  import('@/pages/dashboard/DashboardOverviewPage').then((m) => ({
-    default: m.DashboardOverviewPage,
-  })),
-);
-const SavedScholarshipsPage = lazy(() =>
-  import('@/pages/dashboard/SavedScholarshipsPage').then((m) => ({
-    default: m.SavedScholarshipsPage,
-  })),
-);
-const ApplicationsPage = lazy(() =>
-  import('@/pages/dashboard/ApplicationsPage').then((m) => ({
-    default: m.ApplicationsPage,
-  })),
-);
-const AcademicRecordsPage = lazy(() =>
-  import('@/pages/dashboard/AcademicRecordsPage').then((m) => ({
-    default: m.AcademicRecordsPage,
-  })),
-);
-const DocumentsPage = lazy(() =>
-  import('@/pages/dashboard/DocumentsPage').then((m) => ({
-    default: m.DocumentsPage,
-  })),
-);
-const ProfilePage = lazy(() =>
-  import('@/pages/dashboard/ProfilePage').then((m) => ({
-    default: m.ProfilePage,
-  })),
-);
-const SettingsPage = lazy(() =>
-  import('@/pages/dashboard/SettingsPage').then((m) => ({
-    default: m.SettingsPage,
+const AdminLoginPage = lazy(() =>
+  import('@/pages/admin/AdminLoginPage').then((m) => ({
+    default: m.AdminLoginPage,
   })),
 );
 const AdminOverviewPage = lazy(() =>
@@ -88,14 +33,9 @@ const AdminOverviewPage = lazy(() =>
     default: m.AdminOverviewPage,
   })),
 );
-const AdminScholarshipsPage = lazy(() =>
-  import('@/pages/admin/AdminScholarshipsPage').then((m) => ({
-    default: m.AdminScholarshipsPage,
-  })),
-);
-const AdminInstitutionsPage = lazy(() =>
-  import('@/pages/admin/AdminInstitutionsPage').then((m) => ({
-    default: m.AdminInstitutionsPage,
+const AdminApplicationsPage = lazy(() =>
+  import('@/pages/admin/AdminApplicationsPage').then((m) => ({
+    default: m.AdminApplicationsPage,
   })),
 );
 const AdminStudentsPage = lazy(() =>
@@ -103,9 +43,14 @@ const AdminStudentsPage = lazy(() =>
     default: m.AdminStudentsPage,
   })),
 );
-const AdminApplicationsPage = lazy(() =>
-  import('@/pages/admin/AdminApplicationsPage').then((m) => ({
-    default: m.AdminApplicationsPage,
+const AdminInstitutionsPage = lazy(() =>
+  import('@/pages/admin/AdminInstitutionsPage').then((m) => ({
+    default: m.AdminInstitutionsPage,
+  })),
+);
+const AdminScholarshipsPage = lazy(() =>
+  import('@/pages/admin/AdminScholarshipsPage').then((m) => ({
+    default: m.AdminScholarshipsPage,
   })),
 );
 const AdminDocumentsPage = lazy(() =>
@@ -113,9 +58,9 @@ const AdminDocumentsPage = lazy(() =>
     default: m.AdminDocumentsPage,
   })),
 );
-const AdminAwardsPage = lazy(() =>
-  import('@/pages/admin/AdminAwardsPage').then((m) => ({
-    default: m.AdminAwardsPage,
+const AdminPaymentsPage = lazy(() =>
+  import('@/pages/admin/AdminPaymentsPage').then((m) => ({
+    default: m.AdminPaymentsPage,
   })),
 );
 const AdminReportsPage = lazy(() =>
@@ -151,34 +96,22 @@ export function AppRouter() {
       <ScrollToTop />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
+          {/* Simple Public Website */}
           <Route path="/" element={<HomePage />} />
-          <Route path="/scholarships" element={<ScholarshipsPage />} />
-          <Route path="/scholarships/:id" element={<ScholarshipDetailsPage />} />
-          <Route path="/institutions" element={<InstitutionsPage />} />
           <Route path="/apply" element={<ApplyScholarshipPage />} />
-          <Route path="/apply/:slug" element={<ApplyScholarshipPage />} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route path="/status" element={<StatusLookupPage />} />
 
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password" element={<ResetPasswordPage />} />
-
-          <Route path="/dashboard" element={<DashboardOverviewPage />} />
-          <Route path="/dashboard/saved" element={<SavedScholarshipsPage />} />
-          <Route path="/dashboard/applications" element={<ApplicationsPage />} />
-          <Route path="/dashboard/academic-records" element={<AcademicRecordsPage />} />
-          <Route path="/dashboard/documents" element={<DocumentsPage />} />
-          <Route path="/dashboard/profile" element={<ProfilePage />} />
-          <Route path="/dashboard/settings" element={<SettingsPage />} />
-
+          {/* Protected Admin Console (Demo Gate) */}
+          <Route path="/admin/login" element={<AdminLoginPage />} />
           <Route path="/admin" element={<AdminOverviewPage />} />
+          <Route path="/admin/applications" element={<AdminApplicationsPage />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
           <Route path="/admin/institutions" element={<AdminInstitutionsPage />} />
           <Route path="/admin/scholarships" element={<AdminScholarshipsPage />} />
-          <Route path="/admin/applications" element={<AdminApplicationsPage />} />
           <Route path="/admin/documents" element={<AdminDocumentsPage />} />
-          <Route path="/admin/awards" element={<AdminAwardsPage />} />
+          <Route path="/admin/payments" element={<AdminPaymentsPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
           <Route path="/admin/settings" element={<AdminSettingsPage />} />
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RotateCcw, Shield } from 'lucide-react';
+import { CreditCard, FileText, RotateCcw, Save } from 'lucide-react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -7,23 +7,43 @@ import { Input } from '@/components/ui/Input';
 import { useAppStore } from '@/store/useAppStore';
 
 export function AdminSettingsPage() {
-  const [districtName, setDistrictName] = useState('Dera Ismail Khan, KP');
-  const [minAttendance, setMinAttendance] = useState('75');
+  const settings = useAppStore((s) => s.adminSettings);
+  const updateSettings = useAppStore((s) => s.updateAdminSettings);
   const pushToast = useAppStore((s) => s.pushToast);
 
+  const [contactPhone, setContactPhone] = useState(settings.contactPhone);
+  const [contactEmail, setContactEmail] = useState(settings.contactEmail);
+  const [defaultFee, setDefaultFee] = useState(
+    String(settings.defaultApplicationFeePkr),
+  );
+  const [defaultPayRequired, setDefaultPayRequired] = useState(
+    settings.defaultPaymentRequired,
+  );
+  const [globalInstructions, setGlobalInstructions] = useState(
+    settings.globalPaymentInstructions,
+  );
+  const [methods, setMethods] = useState(settings.paymentMethods);
+  const [requireSupportDefault, setRequireSupportDefault] = useState(
+    settings.requireSupportSectionByDefault,
+  );
+
   const handleSave = () => {
-    pushToast({
-      title: 'Admin configuration saved (Demo)',
-      description: `${districtName} · Baseline attendance ${minAttendance}%`,
-      variant: 'success',
+    updateSettings({
+      contactPhone,
+      contactEmail,
+      defaultApplicationFeePkr: Number(defaultFee) || 0,
+      defaultPaymentRequired: defaultPayRequired,
+      globalPaymentInstructions: globalInstructions,
+      paymentMethods: methods,
+      requireSupportSectionByDefault: requireSupportDefault,
     });
   };
 
-  const handleResetAll = () => {
-    localStorage.removeItem('edugrants-dik-state-v2');
+  const handleResetDemo = () => {
+    localStorage.removeItem('edugrants-simplified-dik-v3');
     pushToast({
       title: 'Demo dataset reset',
-      description: 'Reloading initial D.I. Khan Class 9–12 demo state...',
+      description: 'Reloading initial state...',
       variant: 'info',
     });
     setTimeout(() => window.location.reload(), 500);
@@ -31,53 +51,160 @@ export function AdminSettingsPage() {
 
   return (
     <AdminLayout
-      title="Admin Settings"
-      subtitle="Configurable district defaults and demo data controls."
+      title="Platform Settings"
+      subtitle="Configure application fees, payment methods, instructions, and form rules."
     >
-      <div className="max-w-3xl space-y-6">
+      <div className="max-w-4xl space-y-6">
         <Card className="space-y-4">
           <div className="flex items-center gap-2.5">
-            <Shield className="h-5 w-5 text-[#2F80ED]" />
+            <CreditCard className="h-5 w-5 text-[#2F80ED]" />
             <h2 className="text-lg font-bold text-[#14213D]">
-              Platform Configuration (Frontend Demo)
+              Payment &amp; Application Fee Configuration
             </h2>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
-              label="Target District"
-              value={districtName}
-              onChange={(e) => setDistrictName(e.target.value)}
-            />
-            <Input
-              label="Default Minimum Attendance (%)"
+              label="Default Application Fee (PKR)"
               type="number"
-              value={minAttendance}
-              onChange={(e) => setMinAttendance(e.target.value)}
+              value={defaultFee}
+              onChange={(e) => setDefaultFee(e.target.value)}
+            />
+            <div className="flex items-end pb-2">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#14213D]">
+                <input
+                  type="checkbox"
+                  checked={defaultPayRequired}
+                  onChange={(e) => setDefaultPayRequired(e.target.checked)}
+                />
+                <span>Require Application Fee by Default</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[#14213D]">
+              Global Manual Payment Instructions
+            </label>
+            <textarea
+              rows={2}
+              value={globalInstructions}
+              onChange={(e) => setGlobalInstructions(e.target.value)}
+              className="w-full rounded-xl border border-[#E5EAF2] px-3.5 py-2 text-sm"
             />
           </div>
 
-          <div className="flex justify-end">
-            <Button size="sm" onClick={handleSave}>
-              Save Settings
-            </Button>
+          <div className="space-y-3 pt-2">
+            <p className="text-sm font-bold text-[#14213D]">
+              Configurable Payment Methods
+            </p>
+            {methods.map((method, idx) => (
+              <div
+                key={method.id}
+                className="grid gap-3 rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-4 sm:grid-cols-3"
+              >
+                <div className="sm:col-span-3 flex items-center justify-between">
+                  <span className="font-bold text-[#14213D]">{method.name}</span>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={method.enabled}
+                      onChange={(e) =>
+                        setMethods((prev) =>
+                          prev.map((m, i) =>
+                            i === idx ? { ...m, enabled: e.target.checked } : m,
+                          ),
+                        )
+                      }
+                    />
+                    <span>Enabled</span>
+                  </label>
+                </div>
+                <Input
+                  label="Account Title"
+                  value={method.accountTitle}
+                  onChange={(e) =>
+                    setMethods((prev) =>
+                      prev.map((m, i) =>
+                        i === idx ? { ...m, accountTitle: e.target.value } : m,
+                      ),
+                    )
+                  }
+                />
+                <Input
+                  label="Account / Mobile Number"
+                  value={method.accountNumber}
+                  onChange={(e) =>
+                    setMethods((prev) =>
+                      prev.map((m, i) =>
+                        i === idx ? { ...m, accountNumber: e.target.value } : m,
+                      ),
+                    )
+                  }
+                />
+                <Input
+                  label="Method Instructions"
+                  value={method.instructions}
+                  onChange={(e) =>
+                    setMethods((prev) =>
+                      prev.map((m, i) =>
+                        i === idx ? { ...m, instructions: e.target.value } : m,
+                      ),
+                    )
+                  }
+                />
+              </div>
+            ))}
           </div>
         </Card>
 
-        <Card className="space-y-3">
-          <h2 className="text-lg font-bold text-[#14213D]">Reset Local Demo State</h2>
-          <p className="text-sm text-[#64748B]">
-            Restore initial D.I. Khan institutions, Class 9–12 demo scholarships,
-            student marks, and review queue.
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleResetAll}
-            leftIcon={<RotateCcw className="h-4 w-4" />}
-          >
-            Reset All Demo Data
-          </Button>
+        <Card className="space-y-4">
+          <div className="flex items-center gap-2.5">
+            <FileText className="h-5 w-5 text-[#2F80ED]" />
+            <h2 className="text-lg font-bold text-[#14213D]">
+              Contact &amp; Form Requirements
+            </h2>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input
+              label="Support Phone"
+              value={contactPhone}
+              onChange={(e) => setContactPhone(e.target.value)}
+            />
+            <Input
+              label="Support Email"
+              value={contactEmail}
+              onChange={(e) => setContactEmail(e.target.value)}
+            />
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#14213D]">
+            <input
+              type="checkbox"
+              checked={requireSupportDefault}
+              onChange={(e) => setRequireSupportDefault(e.target.checked)}
+            />
+            <span>Collect Financial Support Section by Default on New Scholarships</span>
+          </label>
+
+          <div className="flex flex-wrap justify-between gap-3 border-t border-[#E5EAF2] pt-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleResetDemo}
+              leftIcon={<RotateCcw className="h-4 w-4" />}
+            >
+              Reset Demo Storage
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleSave}
+              leftIcon={<Save className="h-4 w-4" />}
+            >
+              Save Settings
+            </Button>
+          </div>
         </Card>
       </div>
     </AdminLayout>

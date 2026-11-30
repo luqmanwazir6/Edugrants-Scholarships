@@ -16,7 +16,6 @@ import {
 } from '@/schemas/scholarship.schema';
 import { useAppStore } from '@/store/useAppStore';
 import type { ClassLevel, InstitutionInfo } from '@/types/scholarship';
-import { makeCampusIllustration } from '@/utils/illustrations';
 
 const ALL_CLASSES: ClassLevel[] = ['Class 9', 'Class 10', 'Class 11', 'Class 12'];
 
@@ -32,6 +31,7 @@ export function AdminInstitutionsPage() {
   const addInstitution = useAppStore((s) => s.addInstitution);
   const updateInstitution = useAppStore((s) => s.updateInstitution);
   const deleteInstitution = useAppStore((s) => s.deleteInstitution);
+  const resolveRequest = useAppStore((s) => s.resolveInstitutionRequest);
 
   const {
     register,
@@ -51,7 +51,6 @@ export function AdminInstitutionsPage() {
       tehsil: 'D.I. Khan City',
       classesOffered: ['Class 9', 'Class 10'],
       contactInfo: '',
-      highlight: '',
       verifiedEntry: false,
       isDemoEntry: true,
     },
@@ -69,7 +68,6 @@ export function AdminInstitutionsPage() {
         tehsil: editing.tehsil,
         classesOffered: editing.classesOffered,
         contactInfo: editing.contactInfo,
-        highlight: editing.highlight,
         verifiedEntry: editing.verifiedEntry,
         isDemoEntry: editing.isDemoEntry,
       });
@@ -83,7 +81,6 @@ export function AdminInstitutionsPage() {
         tehsil: 'D.I. Khan City',
         classesOffered: ['Class 9', 'Class 10'],
         contactInfo: 'Office Contact (Editable Demo)',
-        highlight: 'D.I. Khan Class 9–12 educational institution',
         verifiedEntry: false,
         isDemoEntry: true,
       });
@@ -106,12 +103,6 @@ export function AdminInstitutionsPage() {
       addInstitution({
         id: `inst-${Date.now()}`,
         ...values,
-        accentColor: values.isDemoEntry ? '#475569' : '#2F80ED',
-        imageUrl: makeCampusIllustration(
-          `${values.shortCode} · ${values.tehsil}`,
-          '#14213D',
-          '#2F80ED',
-        ),
       });
     }
     setModalOpen(false);
@@ -132,8 +123,8 @@ export function AdminInstitutionsPage() {
 
   return (
     <AdminLayout
-      title="Schools & Colleges Management (D.I. Khan)"
-      subtitle="Add, edit, or remove local institutions and review missing school requests."
+      title="Schools & Colleges (D.I. Khan)"
+      subtitle="Add, edit, or remove local institutions and resolve student requests."
     >
       <div className="space-y-6">
         <Card className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -145,7 +136,6 @@ export function AdminInstitutionsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search school, college, or area..."
-                aria-label="Search D.I. Khan institutions"
                 className="h-11 w-full rounded-xl border border-[#E5EAF2] bg-white pl-10 pr-4 text-sm text-[#14213D]"
               />
             </div>
@@ -180,14 +170,14 @@ export function AdminInstitutionsPage() {
 
         <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[800px] text-left text-sm">
+            <table className="w-full min-w-[780px] text-left text-sm">
               <thead className="border-b border-[#E5EAF2] bg-[#F5F9FF] text-xs font-bold uppercase text-[#64748B]">
                 <tr>
                   <th className="px-6 py-3.5">Institution</th>
                   <th className="px-4 py-3.5">Type</th>
-                  <th className="px-4 py-3.5">Tehsil / Area</th>
+                  <th className="px-4 py-3.5">Location / Tehsil</th>
                   <th className="px-4 py-3.5">Classes</th>
-                  <th className="px-4 py-3.5">Entry Status</th>
+                  <th className="px-4 py-3.5">Status</th>
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
@@ -247,11 +237,10 @@ export function AdminInstitutionsPage() {
           </div>
         </Card>
 
-        {/* Student Requests for Missing Institutions */}
         {institutionRequests.length > 0 && (
           <Card>
             <h2 className="text-lg font-bold text-[#14213D]">
-              Student Requests for Missing Institutions ({institutionRequests.length})
+              Student Institution Requests ({institutionRequests.length})
             </h2>
             <div className="mt-4 space-y-2.5">
               {institutionRequests.map((req) => (
@@ -265,7 +254,37 @@ export function AdminInstitutionsPage() {
                       {req.type} · {req.area} · Requested by {req.requestedBy}
                     </p>
                   </div>
-                  <Badge variant="yellow">{req.status}</Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant={
+                        req.status === 'Approved'
+                          ? 'success'
+                          : req.status === 'Declined'
+                            ? 'danger'
+                            : 'yellow'
+                      }
+                    >
+                      {req.status}
+                    </Badge>
+                    {req.status === 'Pending Review' && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => resolveRequest(req.id, 'Approved')}
+                        >
+                          Approve &amp; Add
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => resolveRequest(req.id, 'Declined')}
+                        >
+                          Decline
+                        </Button>
+                      </>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -276,7 +295,7 @@ export function AdminInstitutionsPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? 'Edit D.I. Khan Institution' : 'Add D.I. Khan School or College'}
+        title={editing ? 'Edit Institution' : 'Add School or College'}
         size="lg"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -288,7 +307,6 @@ export function AdminInstitutionsPage() {
             />
             <Input
               label="Short Code"
-              placeholder="e.g., GC-1"
               error={errors.shortCode?.message}
               {...register('shortCode')}
             />
@@ -334,11 +352,6 @@ export function AdminInstitutionsPage() {
               label="Contact Information"
               error={errors.contactInfo?.message}
               {...register('contactInfo')}
-            />
-            <Input
-              label="Highlight / Summary"
-              error={errors.highlight?.message}
-              {...register('highlight')}
             />
           </div>
 
@@ -390,7 +403,7 @@ export function AdminInstitutionsPage() {
           if (deleteTarget) deleteInstitution(deleteTarget.id);
         }}
         title="Remove institution?"
-        description={`Delete "${deleteTarget?.name ?? ''}" from the D.I. Khan directory?`}
+        description={`Delete "${deleteTarget?.name ?? ''}" from the directory?`}
         confirmLabel="Remove"
       />
     </AdminLayout>

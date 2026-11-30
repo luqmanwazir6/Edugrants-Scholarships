@@ -1,27 +1,35 @@
 import { API_CONFIG, apiRequest } from './apiClient';
 import { useAppStore } from '@/store/useAppStore';
 import type { ApiResponse } from '@/types/api';
-import type { ApplicationStatus, ScholarshipApplication } from '@/types/application';
+import type { SubmittedApplication } from '@/types/application';
 
 export const applicationService = {
-  async list(): Promise<ApiResponse<ScholarshipApplication[]>> {
+  async list(): Promise<ApiResponse<SubmittedApplication[]>> {
     if (!API_CONFIG.useMockApi) {
-      return apiRequest<ApiResponse<ScholarshipApplication[]>>('/applications');
+      return apiRequest<ApiResponse<SubmittedApplication[]>>('/applications');
     }
-    return { data: useAppStore.getState().applications };
+    return { data: useAppStore.getState().submittedApplications };
   },
 
-  async updateStatus(
-    appId: string,
-    status: ApplicationStatus,
-  ): Promise<ApiResponse<ScholarshipApplication[]>> {
+  async lookupByRefAndPhone(
+    referenceNumber: string,
+    phone: string,
+  ): Promise<ApiResponse<SubmittedApplication | null>> {
     if (!API_CONFIG.useMockApi) {
-      return apiRequest<ApiResponse<ScholarshipApplication[]>>(`/applications/${appId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ status }),
-      });
+      return apiRequest<ApiResponse<SubmittedApplication | null>>(
+        `/applications/lookup?ref=${encodeURIComponent(referenceNumber)}&phone=${encodeURIComponent(phone)}`,
+      );
     }
-    useAppStore.getState().updateApplicationStatus(appId, status);
-    return { data: useAppStore.getState().applications };
+    const normRef = referenceNumber.trim().toUpperCase();
+    const normPhone = phone.replace(/\D/g, '');
+    const found =
+      useAppStore
+        .getState()
+        .submittedApplications.find(
+          (a) =>
+            a.referenceNumber.toUpperCase() === normRef &&
+            a.personal.phone.replace(/\D/g, '').endsWith(normPhone.slice(-8)),
+        ) ?? null;
+    return { data: found };
   },
 };

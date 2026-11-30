@@ -1,37 +1,29 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import {
-  INITIAL_ADMIN_APPLICATIONS,
-  INITIAL_AWARDS,
+  INITIAL_ADMIN_SETTINGS,
+  INITIAL_SUBMITTED_APPLICATIONS,
 } from '@/data/admin';
 import { DI_KHAN_INSTITUTIONS } from '@/data/institutions';
 import { INITIAL_SCHOLARSHIPS } from '@/data/scholarships';
-import {
-  DEFAULT_STUDENT_PROFILE,
-  INITIAL_APPLICATIONS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_SAVED_IDS,
-} from '@/data/student';
 import type {
-  AdminApplicationReviewItem,
-  AwardStatus,
-  ScholarshipAwardRecord,
+  AdminPlatformSettings,
+  ContactInquiry,
 } from '@/types/admin';
-import type { ApplicationStatus, ScholarshipApplication } from '@/types/application';
+import type {
+  ApplicationDraft,
+  ApplicationStatus,
+  DocumentVerificationStatus,
+  PaymentStatus,
+  SubmittedApplication,
+} from '@/types/application';
 import type {
   InstitutionInfo,
   InstitutionRequest,
   InstitutionType,
   Scholarship,
 } from '@/types/scholarship';
-import type {
-  AcademicRecord,
-  DemoAuthUser,
-  DocumentStatus,
-  NotificationItem,
-  StudentDocument,
-  StudentProfile,
-} from '@/types/student';
+import { calculatePercentage } from '@/utils/marks';
 
 export interface ToastMessage {
   id: string;
@@ -40,28 +32,60 @@ export interface ToastMessage {
   variant?: 'success' | 'info' | 'warning' | 'error';
 }
 
+const createInitialDraft = (scholarshipId = INITIAL_SCHOLARSHIPS[0]?.id ?? ''): ApplicationDraft => ({
+  scholarshipId,
+  fullName: '',
+  dateOfBirth: '',
+  gender: '',
+  phone: '',
+  email: '',
+  address: '',
+  area: 'D.I. Khan City',
+  guardianName: '',
+  guardianPhone: '',
+  schoolOrCollege: '',
+  institutionType: 'Government College',
+  currentClass: 'Class 11',
+  academicSession: '2026–2027',
+  board: 'BISE Dera Ismail Khan',
+  rollNumber: '',
+  previousExam: '',
+  previousClass: 'Class 10',
+  totalMarks: '1100',
+  obtainedMarks: '',
+  grade: '',
+  academicYear: '2026',
+  marksheetFileName: '',
+  marksheetPreviewUrl: undefined,
+  familyIncomeRange: 'PKR 25,000 – 45,000 / month',
+  guardianOccupation: '',
+  dependentsCount: '',
+  financialSupportNeed: '',
+  documents: [],
+  confirmedReview: false,
+  paymentMethod: 'Easypaisa',
+  transactionRef: '',
+  paymentProofName: '',
+  paymentProofPreviewUrl: undefined,
+});
+
 interface AppState {
   scholarships: Scholarship[];
   institutions: InstitutionInfo[];
   institutionRequests: InstitutionRequest[];
-  savedIds: string[];
-  recentlyViewedIds: string[];
-  studentProfile: StudentProfile;
-  applications: ScholarshipApplication[];
-  adminApplications: AdminApplicationReviewItem[];
-  awards: ScholarshipAwardRecord[];
-  notifications: NotificationItem[];
-  authUser: DemoAuthUser | null;
+  submittedApplications: SubmittedApplication[];
+  applicationDraft: ApplicationDraft;
+  adminSettings: AdminPlatformSettings;
+  adminAuthenticated: boolean;
+  contactInquiries: ContactInquiry[];
   toasts: ToastMessage[];
 
-  // Scholarships
-  toggleSaveScholarship: (id: string) => void;
-  recordRecentlyViewed: (id: string) => void;
-  addScholarship: (scholarship: Scholarship) => void;
-  updateScholarship: (id: string, patch: Partial<Scholarship>) => void;
-  deleteScholarship: (id: string) => void;
+  // Student Application Wizard Actions
+  updateDraft: (patch: Partial<ApplicationDraft>) => void;
+  resetDraft: (scholarshipId?: string) => void;
+  submitApplication: () => SubmittedApplication;
 
-  // Institutions
+  // Institutions Actions
   addInstitution: (inst: InstitutionInfo) => void;
   updateInstitution: (id: string, patch: Partial<InstitutionInfo>) => void;
   deleteInstitution: (id: string) => void;
@@ -69,75 +93,51 @@ interface AppState {
     institutionName: string;
     type: InstitutionType;
     area: string;
+    requestedBy?: string;
   }) => void;
-
-  // Student Profile, Marks & Documents
-  updateStudentProfile: (patch: Partial<StudentProfile>) => void;
-  addAcademicRecord: (record: AcademicRecord) => void;
-  deleteAcademicRecord: (recordId: string) => void;
-  addStudentDocument: (doc: StudentDocument) => void;
-  removeStudentDocument: (docId: string) => void;
-  reviewStudentDocument: (
-    docId: string,
-    status: DocumentStatus,
-    rejectionReason?: string,
+  resolveInstitutionRequest: (
+    requestId: string,
+    status: 'Approved' | 'Declined',
   ) => void;
 
-  // Applications (Student & Admin Review)
-  submitDemoApplication: (payload: {
-    scholarshipId: string;
-    notes: string;
-    attachedDocIds: string[];
-    asDraft?: boolean;
-  }) => void;
-  updateApplicationStatus: (appId: string, status: ApplicationStatus) => void;
-  updateApplicationNotes: (appId: string, notes: string) => void;
-  removeApplication: (appId: string) => void;
+  // Admin Scholarships Actions
+  addScholarship: (scholarship: Scholarship) => void;
+  updateScholarship: (id: string, patch: Partial<Scholarship>) => void;
+  deleteScholarship: (id: string) => void;
 
-  reviewAdminApplication: (
-    reviewId: string,
+  // Admin Applications, Documents & Payments Actions
+  updateApplicationReview: (
+    appId: string,
     patch: {
       status?: ApplicationStatus;
       internalNotes?: string;
-      requestedDocsMessage?: string;
+      missingInfoMessage?: string;
       historyAction?: string;
     },
   ) => void;
-  verifyAdminAppDocument: (
-    reviewId: string,
+  verifyApplicationDocument: (
+    appId: string,
     docId: string,
-    status: DocumentStatus,
+    status: DocumentVerificationStatus,
+    rejectionReason?: string,
+  ) => void;
+  verifyApplicationPayment: (
+    appId: string,
+    status: PaymentStatus,
     rejectionReason?: string,
   ) => void;
 
-  // Awards & Distribution
-  createAwardFromApplication: (reviewItem: AdminApplicationReviewItem) => void;
-  updateAwardStatus: (
-    awardId: string,
-    status: AwardStatus,
-    remarks?: string,
-  ) => void;
+  // Admin Settings & Auth
+  updateAdminSettings: (patch: Partial<AdminPlatformSettings>) => void;
+  setAdminAuthenticated: (authed: boolean) => void;
 
-  // Notifications & Auth
-  markAllNotificationsRead: () => void;
-  markNotificationRead: (id: string) => void;
-  setDemoUser: (user: DemoAuthUser | null) => void;
+  // Contact Inquiry
+  addContactInquiry: (inquiry: Omit<ContactInquiry, 'id' | 'createdAt'>) => void;
 
   // Toasts
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
 }
-
-const progressByStatus: Record<ApplicationStatus, number> = {
-  Draft: 20,
-  Submitted: 50,
-  'Under Review': 68,
-  'Documents Required': 55,
-  Verified: 82,
-  Approved: 94,
-  Rejected: 100,
-  Awarded: 100,
-};
 
 export const useAppStore = create<AppState>()(
   persist(
@@ -150,85 +150,138 @@ export const useAppStore = create<AppState>()(
           institutionName: 'Government Girls High School Paharpur (Demo Request)',
           type: 'Government School',
           area: 'Tehsil Paharpur, D.I. Khan',
-          requestedBy: 'Student Demo Submission',
+          requestedBy: 'Student Applicant',
           status: 'Pending Review',
           createdAt: '2026-11-24',
         },
       ],
-      savedIds: INITIAL_SAVED_IDS,
-      recentlyViewedIds: ['sch-dik-merit-fsc', 'sch-dik-need-support'],
-      studentProfile: DEFAULT_STUDENT_PROFILE,
-      applications: INITIAL_APPLICATIONS,
-      adminApplications: INITIAL_ADMIN_APPLICATIONS,
-      awards: INITIAL_AWARDS,
-      notifications: INITIAL_NOTIFICATIONS,
-      authUser: {
-        id: 'stu-dik-01',
-        name: 'Bilal Ahmad (Demo Student)',
-        email: 'bilal.ahmad@demo-student.pk',
-        role: 'student',
-      },
+      submittedApplications: INITIAL_SUBMITTED_APPLICATIONS,
+      applicationDraft: createInitialDraft(),
+      adminSettings: INITIAL_ADMIN_SETTINGS,
+      adminAuthenticated: false,
+      contactInquiries: [],
       toasts: [],
 
-      toggleSaveScholarship: (id) => {
-        const exists = get().savedIds.includes(id);
-        const scholarship = get().scholarships.find((s) => s.id === id);
+      updateDraft: (patch) => {
         set((state) => ({
-          savedIds: exists
-            ? state.savedIds.filter((item) => item !== id)
-            : [id, ...state.savedIds],
+          applicationDraft: { ...state.applicationDraft, ...patch },
         }));
-        get().pushToast({
-          title: exists ? 'Removed from saved' : 'Scholarship saved',
-          description: scholarship?.title,
-          variant: exists ? 'info' : 'success',
+      },
+
+      resetDraft: (scholarshipId) => {
+        set({
+          applicationDraft: createInitialDraft(
+            scholarshipId ?? get().scholarships[0]?.id ?? '',
+          ),
         });
       },
 
-      recordRecentlyViewed: (id) => {
-        set((state) => ({
-          recentlyViewedIds: [
-            id,
-            ...state.recentlyViewedIds.filter((item) => item !== id),
-          ].slice(0, 6),
-        }));
-      },
+      submitApplication: () => {
+        const draft = get().applicationDraft;
+        const scholarship =
+          get().scholarships.find((s) => s.id === draft.scholarshipId) ??
+          get().scholarships[0];
+        const settings = get().adminSettings;
 
-      addScholarship: (scholarship) => {
-        set((state) => ({ scholarships: [scholarship, ...state.scholarships] }));
+        const feeRequired = scholarship
+          ? scholarship.paymentRequired
+          : settings.defaultPaymentRequired;
+        const feeAmount = scholarship
+          ? scholarship.applicationFeePkr
+          : settings.defaultApplicationFeePkr;
+
+        const ob = Number(draft.obtainedMarks) || 0;
+        const tot = Number(draft.totalMarks) || 100;
+        const pct = calculatePercentage(ob, tot);
+        const today = new Date().toISOString().slice(0, 10);
+        const refNum = `EDU-2026-${Math.floor(200 + Math.random() * 799)}`;
+
+        const paymentStatus: PaymentStatus = !feeRequired || feeAmount === 0
+          ? 'Paid'
+          : draft.transactionRef.trim() || draft.paymentProofName
+            ? 'Pending Verification'
+            : 'Unpaid';
+
+        const created: SubmittedApplication = {
+          id: `app-${Date.now()}`,
+          referenceNumber: refNum,
+          scholarshipId: scholarship?.id ?? 'custom',
+          scholarshipTitle: scholarship?.title ?? 'Edugrants D.I. Khan Scholarship',
+          status: 'Submitted',
+          submittedAt: today,
+          personal: {
+            fullName: draft.fullName,
+            dateOfBirth: draft.dateOfBirth,
+            gender: draft.gender || 'Not specified',
+            phone: draft.phone,
+            email: draft.email,
+            address: draft.address,
+            area: draft.area,
+            guardianName: draft.guardianName,
+            guardianPhone: draft.guardianPhone,
+          },
+          school: {
+            schoolOrCollege: draft.schoolOrCollege,
+            institutionType: draft.institutionType,
+            currentClass: draft.currentClass,
+            academicSession: draft.academicSession,
+            board: draft.board,
+            rollNumber: draft.rollNumber,
+          },
+          academic: {
+            previousExam: draft.previousExam,
+            previousClass: draft.previousClass,
+            totalMarks: tot,
+            obtainedMarks: ob,
+            percentage: pct,
+            grade: draft.grade,
+            academicYear: draft.academicYear,
+            marksheetFileName: draft.marksheetFileName,
+          },
+          support: {
+            familyIncomeRange: draft.familyIncomeRange,
+            guardianOccupation: draft.guardianOccupation,
+            dependentsCount: draft.dependentsCount,
+            financialSupportNeed: draft.financialSupportNeed,
+          },
+          documents: draft.documents,
+          payment: {
+            required: feeRequired && feeAmount > 0,
+            amountPkr: feeRequired ? feeAmount : 0,
+            method: feeRequired && feeAmount > 0 ? draft.paymentMethod : 'No Fee Required',
+            transactionRef: draft.transactionRef || 'N/A',
+            proofFileName: draft.paymentProofName || undefined,
+            proofPreviewUrl: draft.paymentProofPreviewUrl,
+            status: paymentStatus,
+          },
+          internalNotes: 'Submitted via student wizard (Demo mode).',
+          history: [
+            {
+              id: `h-${Date.now()}`,
+              action: 'Application submitted (Demo mode)',
+              date: today,
+              by: 'Student Application Form',
+            },
+          ],
+        };
+
+        set((state) => ({
+          submittedApplications: [created, ...state.submittedApplications],
+        }));
+
         get().pushToast({
-          title: 'Scholarship published',
-          description: scholarship.title,
+          title: 'Application submitted (Demo Mode)',
+          description: `Reference: ${refNum}`,
           variant: 'success',
         });
-      },
 
-      updateScholarship: (id, patch) => {
-        set((state) => ({
-          scholarships: state.scholarships.map((item) =>
-            item.id === id ? { ...item, ...patch } : item,
-          ),
-        }));
-        get().pushToast({ title: 'Scholarship updated', variant: 'success' });
-      },
-
-      deleteScholarship: (id) => {
-        const target = get().scholarships.find((s) => s.id === id);
-        set((state) => ({
-          scholarships: state.scholarships.filter((item) => item.id !== id),
-          savedIds: state.savedIds.filter((item) => item !== id),
-        }));
-        get().pushToast({
-          title: 'Scholarship deleted',
-          description: target?.title,
-          variant: 'info',
-        });
+        return created;
       },
 
       addInstitution: (inst) => {
         set((state) => ({ institutions: [inst, ...state.institutions] }));
         get().pushToast({
-          title: 'Institution added to D.I. Khan directory',
+          title: 'Institution added',
           description: inst.name,
           variant: 'success',
         });
@@ -244,322 +297,144 @@ export const useAppStore = create<AppState>()(
       },
 
       deleteInstitution: (id) => {
-        const target = get().institutions.find((i) => i.id === id);
         set((state) => ({
           institutions: state.institutions.filter((item) => item.id !== id),
         }));
-        get().pushToast({
-          title: 'Institution removed',
-          description: target?.name,
-          variant: 'info',
-        });
+        get().pushToast({ title: 'Institution removed', variant: 'info' });
       },
 
-      requestInstitution: ({ institutionName, type, area }) => {
-        const newReq: InstitutionRequest = {
+      requestInstitution: ({ institutionName, type, area, requestedBy }) => {
+        const req: InstitutionRequest = {
           id: `req-inst-${Date.now()}`,
           institutionName,
           type,
           area,
-          requestedBy: get().studentProfile.fullName,
+          requestedBy: requestedBy || 'Student Applicant',
           status: 'Pending Review',
           createdAt: new Date().toISOString().slice(0, 10),
         };
         set((state) => ({
-          institutionRequests: [newReq, ...state.institutionRequests],
+          institutionRequests: [req, ...state.institutionRequests],
         }));
         get().pushToast({
-          title: 'Institution request submitted (Demo)',
-          description: `${institutionName} sent to admin review queue.`,
+          title: 'Institution request submitted',
+          description: `${institutionName} sent to admin review.`,
           variant: 'success',
         });
       },
 
-      updateStudentProfile: (patch) => {
+      resolveInstitutionRequest: (requestId, status) => {
+        const req = get().institutionRequests.find((r) => r.id === requestId);
         set((state) => ({
-          studentProfile: { ...state.studentProfile, ...patch },
+          institutionRequests: state.institutionRequests.map((r) =>
+            r.id === requestId ? { ...r, status } : r,
+          ),
         }));
-        get().pushToast({
-          title: 'Profile saved',
-          description: 'Academic and personal details updated locally.',
-          variant: 'success',
-        });
-      },
-
-      addAcademicRecord: (record) => {
-        set((state) => ({
-          studentProfile: {
-            ...state.studentProfile,
-            academicHistory: [record, ...state.studentProfile.academicHistory],
-          },
-        }));
-        get().pushToast({
-          title: 'Academic record added',
-          description: `${record.classLevel} · ${record.percentage}%`,
-          variant: 'success',
-        });
-      },
-
-      deleteAcademicRecord: (recordId) => {
-        set((state) => ({
-          studentProfile: {
-            ...state.studentProfile,
-            academicHistory: state.studentProfile.academicHistory.filter(
-              (r) => r.id !== recordId,
-            ),
-          },
-        }));
-        get().pushToast({ title: 'Academic record removed', variant: 'info' });
-      },
-
-      addStudentDocument: (doc) => {
-        set((state) => ({
-          studentProfile: {
-            ...state.studentProfile,
-            documents: [doc, ...state.studentProfile.documents],
-          },
-        }));
-        get().pushToast({
-          title: 'Document uploaded (Demo)',
-          description: doc.name,
-          variant: 'success',
-        });
-      },
-
-      removeStudentDocument: (docId) => {
-        set((state) => ({
-          studentProfile: {
-            ...state.studentProfile,
-            documents: state.studentProfile.documents.filter((d) => d.id !== docId),
-          },
-        }));
-        get().pushToast({ title: 'Document deleted', variant: 'info' });
-      },
-
-      reviewStudentDocument: (docId, status, rejectionReason) => {
-        set((state) => ({
-          studentProfile: {
-            ...state.studentProfile,
-            documents: state.studentProfile.documents.map((d) =>
-              d.id === docId
-                ? {
-                    ...d,
-                    status,
-                    rejectionReason: status === 'Rejected' ? rejectionReason : undefined,
-                  }
-                : d,
-            ),
-          },
-        }));
-        get().pushToast({
-          title: `Document marked ${status}`,
-          variant: status === 'Verified' ? 'success' : 'warning',
-        });
-      },
-
-      submitDemoApplication: ({ scholarshipId, notes, attachedDocIds, asDraft = false }) => {
-        const existing = get().applications.find((a) => a.scholarshipId === scholarshipId);
-        const scholarship = get().scholarships.find((s) => s.id === scholarshipId);
-        const profile = get().studentProfile;
-        const today = new Date().toISOString().slice(0, 10);
-        const nextStatus: ApplicationStatus = asDraft ? 'Draft' : 'Submitted';
-
-        if (existing) {
-          set((state) => ({
-            applications: state.applications.map((a) =>
-              a.id === existing.id
-                ? {
-                    ...a,
-                    status: nextStatus,
-                    notes,
-                    attachedDocIds,
-                    updatedAt: today,
-                    submittedAt: asDraft ? a.submittedAt : today,
-                    progressPercent: progressByStatus[nextStatus],
-                  }
-                : a,
-            ),
-          }));
-        } else {
-          const newApp: ScholarshipApplication = {
-            id: `app-${Date.now()}`,
-            scholarshipId,
-            status: nextStatus,
-            updatedAt: today,
-            submittedAt: asDraft ? undefined : today,
-            notes,
-            progressPercent: progressByStatus[nextStatus],
-            attachedDocIds,
-            timeline: [
-              { id: 't1', label: 'Eligibility & Marks Checked', date: today, completed: true },
-              {
-                id: 't2',
-                label: `${attachedDocIds.length} Documents Attached`,
-                date: today,
-                completed: attachedDocIds.length > 0,
-              },
-              {
-                id: 't3',
-                label: asDraft ? 'Saved as Demo Draft' : 'Submitted (Frontend Demo Only)',
-                date: today,
-                completed: !asDraft,
-              },
-              { id: 't4', label: 'Admin Verification & Decision', date: 'Pending', completed: false },
-            ],
-          };
-
-          const pct = Math.round((profile.obtainedMarks / profile.totalMarks) * 10000) / 100;
-          const attachedDocs = profile.documents
-            .filter((d) => attachedDocIds.includes(d.id))
-            .map((d) => ({
-              id: d.id,
-              name: d.name,
-              category: d.category,
-              status: d.status,
-              rejectionReason: d.rejectionReason,
-            }));
-
-          const newAdminReview: AdminApplicationReviewItem = {
-            id: `rev-${Date.now()}`,
-            scholarshipId,
-            scholarshipTitle: scholarship?.title ?? 'Scholarship',
-            studentId: profile.id,
-            studentName: profile.fullName,
-            guardianName: profile.guardianName,
-            classLevel: profile.currentClass,
-            schoolOrCollege: profile.schoolOrCollege,
-            obtainedMarks: profile.obtainedMarks,
-            totalMarks: profile.totalMarks,
-            percentage: pct,
-            monthlyIncomePkr: profile.monthlyFamilyIncomePkr,
-            status: nextStatus,
-            submittedAt: today,
-            internalNotes: notes || 'Demo submission awaiting committee review.',
-            documents: attachedDocs,
-            history: [
-              {
-                id: `h-${Date.now()}`,
-                action: asDraft ? 'Draft saved by student (Demo)' : 'Demo application submitted',
-                date: today,
-                by: 'Student Portal',
-              },
-            ],
-          };
-
-          set((state) => ({
-            applications: [newApp, ...state.applications],
-            adminApplications: [newAdminReview, ...state.adminApplications],
-          }));
+        if (status === 'Approved' && req) {
+          get().addInstitution({
+            id: `inst-${Date.now()}`,
+            name: req.institutionName,
+            shortCode: req.institutionName.slice(0, 5).toUpperCase(),
+            type: req.type,
+            category: 'Co-Education',
+            area: req.area,
+            tehsil: 'D.I. Khan City',
+            classesOffered: ['Class 9', 'Class 10', 'Class 11', 'Class 12'],
+            contactInfo: 'Added from student request',
+            verifiedEntry: false,
+            isDemoEntry: true,
+          });
         }
+      },
 
+      addScholarship: (scholarship) => {
+        set((state) => ({ scholarships: [scholarship, ...state.scholarships] }));
         get().pushToast({
-          title: asDraft
-            ? 'Application draft saved (Demo)'
-            : 'Demo application submitted!',
-          description: scholarship?.title,
+          title: 'Scholarship created',
+          description: scholarship.title,
           variant: 'success',
         });
       },
 
-      updateApplicationStatus: (appId, status) => {
-        const today = new Date().toISOString().slice(0, 10);
+      updateScholarship: (id, patch) => {
         set((state) => ({
-          applications: state.applications.map((app) =>
-            app.id === appId
-              ? {
-                  ...app,
-                  status,
-                  updatedAt: today,
-                  progressPercent: progressByStatus[status],
-                }
-              : app,
+          scholarships: state.scholarships.map((item) =>
+            item.id === id ? { ...item, ...patch } : item,
           ),
         }));
-        get().pushToast({ title: `Status updated to ${status}`, variant: 'success' });
+        get().pushToast({ title: 'Scholarship updated', variant: 'success' });
       },
 
-      updateApplicationNotes: (appId, notes) => {
+      deleteScholarship: (id) => {
+        set((state) => ({
+          scholarships: state.scholarships.filter((item) => item.id !== id),
+        }));
+        get().pushToast({ title: 'Scholarship deleted', variant: 'info' });
+      },
+
+      updateApplicationReview: (appId, patch) => {
         const today = new Date().toISOString().slice(0, 10);
         set((state) => ({
-          applications: state.applications.map((app) =>
-            app.id === appId ? { ...app, notes, updatedAt: today } : app,
-          ),
-        }));
-        get().pushToast({ title: 'Application notes saved', variant: 'success' });
-      },
-
-      removeApplication: (appId) => {
-        set((state) => ({
-          applications: state.applications.filter((app) => app.id !== appId),
-        }));
-        get().pushToast({ title: 'Application removed', variant: 'info' });
-      },
-
-      reviewAdminApplication: (reviewId, patch) => {
-        const today = new Date().toISOString().slice(0, 10);
-        const target = get().adminApplications.find((r) => r.id === reviewId);
-
-        set((state) => ({
-          adminApplications: state.adminApplications.map((item) => {
-            if (item.id !== reviewId) return item;
-            const nextHistory = patch.historyAction
-              ? [
-                  ...item.history,
-                  {
-                    id: `h-${Date.now()}`,
-                    action: patch.historyAction,
-                    date: today,
-                    by: 'Admin Reviewer',
-                  },
-                ]
-              : item.history;
+          submittedApplications: state.submittedApplications.map((app) => {
+            if (app.id !== appId) return app;
             return {
-              ...item,
-              status: patch.status ?? item.status,
-              internalNotes: patch.internalNotes ?? item.internalNotes,
-              requestedDocsMessage:
-                patch.requestedDocsMessage !== undefined
-                  ? patch.requestedDocsMessage
-                  : item.requestedDocsMessage,
-              history: nextHistory,
+              ...app,
+              status: patch.status ?? app.status,
+              internalNotes: patch.internalNotes ?? app.internalNotes,
+              missingInfoMessage:
+                patch.missingInfoMessage !== undefined
+                  ? patch.missingInfoMessage
+                  : app.missingInfoMessage,
+              history: patch.historyAction
+                ? [
+                    ...app.history,
+                    {
+                      id: `h-${Date.now()}`,
+                      action: patch.historyAction,
+                      date: today,
+                      by: 'Admin',
+                    },
+                  ]
+                : app.history,
             };
           }),
-          // Sync student-side application status if same student & scholarship
-          applications: target
-            ? state.applications.map((app) =>
-                app.scholarshipId === target.scholarshipId && patch.status
-                  ? {
-                      ...app,
-                      status: patch.status,
-                      updatedAt: today,
-                      internalReviewNote: patch.internalNotes ?? app.internalReviewNote,
-                      progressPercent: progressByStatus[patch.status],
-                    }
-                  : app,
-              )
-            : state.applications,
         }));
-
         get().pushToast({
           title: patch.status
             ? `Application marked ${patch.status}`
-            : 'Review note saved',
+            : 'Application review updated',
           variant: 'success',
         });
       },
 
-      verifyAdminAppDocument: (reviewId, docId, status, rejectionReason) => {
+      verifyApplicationDocument: (appId, docId, status, rejectionReason) => {
+        const today = new Date().toISOString().slice(0, 10);
         set((state) => ({
-          adminApplications: state.adminApplications.map((item) =>
-            item.id === reviewId
-              ? {
-                  ...item,
-                  documents: item.documents.map((d) =>
-                    d.id === docId ? { ...d, status, rejectionReason } : d,
-                  ),
-                }
-              : item,
-          ),
+          submittedApplications: state.submittedApplications.map((app) => {
+            if (app.id !== appId) return app;
+            return {
+              ...app,
+              documents: app.documents.map((doc) =>
+                doc.id === docId
+                  ? {
+                      ...doc,
+                      status,
+                      rejectionReason:
+                        status === 'Rejected' ? rejectionReason : undefined,
+                    }
+                  : doc,
+              ),
+              history: [
+                ...app.history,
+                {
+                  id: `h-${Date.now()}`,
+                  action: `Document marked ${status}`,
+                  date: today,
+                  by: 'Admin',
+                },
+              ],
+            };
+          }),
         }));
         get().pushToast({
           title: `Document ${status}`,
@@ -567,78 +442,66 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      createAwardFromApplication: (reviewItem) => {
-        const exists = get().awards.some(
-          (a) =>
-            a.studentId === reviewItem.studentId &&
-            a.scholarshipId === reviewItem.scholarshipId,
-        );
-        if (exists) {
-          get().pushToast({
-            title: 'Award record already exists',
-            variant: 'info',
-          });
-          return;
-        }
-        const sch = get().scholarships.find((s) => s.id === reviewItem.scholarshipId);
-        const benefitMap = {
-          'Cash Stipend': 'Cash Stipend',
-          'Fee Waiver': 'Fee Waiver',
-          'Books & Materials': 'Books & Materials',
-          'Mixed Support': 'Fee Waiver',
-        } as const;
-        const newAward: ScholarshipAwardRecord = {
-          id: `awd-${Date.now()}`,
-          studentId: reviewItem.studentId,
-          studentName: reviewItem.studentName,
-          classLevel: reviewItem.classLevel,
-          schoolOrCollege: reviewItem.schoolOrCollege,
-          scholarshipId: reviewItem.scholarshipId,
-          scholarshipTitle: reviewItem.scholarshipTitle,
-          benefitType: sch ? benefitMap[sch.benefitCategory] : 'Fee Waiver',
-          awardValue: sch?.awardAmount ?? 'Configurable Grant Benefit',
-          awardDate: new Date().toISOString().slice(0, 10),
-          status: 'Approved',
-          remarks: 'Awarded after admin verification.',
-        };
+      verifyApplicationPayment: (appId, status, rejectionReason) => {
+        const today = new Date().toISOString().slice(0, 10);
         set((state) => ({
-          awards: [newAward, ...state.awards],
+          submittedApplications: state.submittedApplications.map((app) => {
+            if (app.id !== appId) return app;
+            return {
+              ...app,
+              payment: {
+                ...app.payment,
+                status,
+                rejectionReason:
+                  status === 'Rejected' ? rejectionReason : undefined,
+              },
+              history: [
+                ...app.history,
+                {
+                  id: `h-${Date.now()}`,
+                  action: `Payment marked ${status}`,
+                  date: today,
+                  by: 'Admin',
+                },
+              ],
+            };
+          }),
         }));
-        get().reviewAdminApplication(reviewItem.id, {
-          status: 'Awarded',
-          historyAction: 'Added to Scholarship Award & Distribution list',
+        get().pushToast({
+          title: `Payment status updated to ${status}`,
+          variant: status === 'Paid' ? 'success' : 'warning',
         });
       },
 
-      updateAwardStatus: (awardId, status, remarks) => {
+      updateAdminSettings: (patch) => {
         set((state) => ({
-          awards: state.awards.map((a) =>
-            a.id === awardId
-              ? { ...a, status, remarks: remarks !== undefined ? remarks : a.remarks }
-              : a,
-          ),
+          adminSettings: { ...state.adminSettings, ...patch },
         }));
         get().pushToast({
-          title: `Award status: ${status}`,
+          title: 'Admin settings saved',
           variant: 'success',
         });
       },
 
-      markAllNotificationsRead: () => {
-        set((state) => ({
-          notifications: state.notifications.map((n) => ({ ...n, read: true })),
-        }));
-      },
+      setAdminAuthenticated: (authed) => set({ adminAuthenticated: authed }),
 
-      markNotificationRead: (id) => {
+      addContactInquiry: (inquiry) => {
         set((state) => ({
-          notifications: state.notifications.map((n) =>
-            n.id === id ? { ...n, read: true } : n,
-          ),
+          contactInquiries: [
+            {
+              ...inquiry,
+              id: `inq-${Date.now()}`,
+              createdAt: new Date().toISOString().slice(0, 10),
+            },
+            ...state.contactInquiries,
+          ],
         }));
+        get().pushToast({
+          title: 'Message received (Demo)',
+          description: 'Our D.I. Khan support team will review your inquiry.',
+          variant: 'success',
+        });
       },
-
-      setDemoUser: (user) => set({ authUser: user }),
 
       pushToast: (toast) => {
         const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -657,19 +520,16 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'edugrants-dik-state-v2',
+      name: 'edugrants-simplified-dik-v3',
       partialize: (state) => ({
         scholarships: state.scholarships,
         institutions: state.institutions,
         institutionRequests: state.institutionRequests,
-        savedIds: state.savedIds,
-        recentlyViewedIds: state.recentlyViewedIds,
-        studentProfile: state.studentProfile,
-        applications: state.applications,
-        adminApplications: state.adminApplications,
-        awards: state.awards,
-        notifications: state.notifications,
-        authUser: state.authUser,
+        submittedApplications: state.submittedApplications,
+        applicationDraft: state.applicationDraft,
+        adminSettings: state.adminSettings,
+        adminAuthenticated: state.adminAuthenticated,
+        contactInquiries: state.contactInquiries,
       }),
     },
   ),

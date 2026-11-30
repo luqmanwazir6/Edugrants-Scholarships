@@ -10,26 +10,14 @@ export type ScholarshipType =
 
 export type ScholarshipStatus = 'Open' | 'Closing Soon' | 'Draft' | 'Closed';
 
-export type EligibilityGroup =
-  | 'Merit-Based (High Marks)'
-  | 'Need-Based / Low Income'
-  | 'Orphan / Special Support'
-  | 'Science & Tech Track'
-  | 'Girls Education Support'
-  | 'BISE D.I. Khan Regular';
-
 export type DocumentCategory =
   | 'Student Photograph'
-  | 'Student B-Form / ID'
-  | 'Parent / Guardian ID'
-  | 'Previous Exam Marksheet'
-  | 'Current Exam Marksheet'
-  | 'School / College Certificate'
-  | 'Bonafide Certificate'
-  | 'Fee Certificate'
+  | 'B-Form'
+  | 'Guardian Document'
+  | 'Previous Marksheet'
+  | 'School Certificate'
   | 'Income Certificate'
-  | 'Financial Assistance Document'
-  | 'Orphan / Special Certificate';
+  | 'Other Document';
 
 export interface ScholarshipDocumentRequirement {
   id: string;
@@ -39,6 +27,12 @@ export interface ScholarshipDocumentRequirement {
   note?: string;
 }
 
+export type SupportFieldKey =
+  | 'familyIncomeRange'
+  | 'guardianOccupation'
+  | 'dependentsCount'
+  | 'financialSupportNeed';
+
 export interface Scholarship {
   id: string;
   slug: string;
@@ -46,61 +40,20 @@ export interface Scholarship {
   scholarshipType: ScholarshipType;
   status: ScholarshipStatus;
   institutionScope: string;
-  institutionCategory:
-    | 'All D.I. Khan Institutions'
-    | 'Government Schools & Colleges'
-    | 'Private & Semi-Govt Institutions'
-    | 'Girls Institutions'
-    | 'Selected Institutions';
-  eligibleInstitutions: string[];
-  tehsil: string;
   classLevels: ClassLevel[];
   awardAmount: string;
-  benefitCategory: 'Cash Stipend' | 'Fee Waiver' | 'Books & Materials' | 'Mixed Support';
   minPercentage: number;
-  maxMonthlyIncomePkr: number | null;
+  deadline: string;
+  description: string;
   academicRequirementNote: string;
   financialCriteriaNote: string;
-  deadline: string;
-  streams: string[];
-  eligibilityTags: EligibilityGroup[];
-  tags: string[];
-  description: string;
-  benefits: string[];
-  whoGetsIt: string[];
-  whoDoesNotGetIt: string[];
+  collectSupportInfo: boolean;
+  supportFieldKeys: SupportFieldKey[];
+  paymentRequired: boolean;
+  applicationFeePkr: number;
   requiredDocuments: ScholarshipDocumentRequirement[];
-  applicationProcess: string[];
-  officialUrl: string;
-  imageUrl: string;
-  featured: boolean;
-  verified: boolean;
   isDemoData: boolean;
-  applicantsCount: number;
   createdAt: string;
-}
-
-export type ScholarshipSortOption =
-  | 'deadline-asc'
-  | 'deadline-desc'
-  | 'min-marks-asc'
-  | 'featured'
-  | 'title-asc';
-
-export interface ScholarshipQueryParams {
-  search?: string;
-  institution?: string;
-  institutionCategory?: string;
-  classLevel?: string;
-  scholarshipType?: string;
-  status?: string;
-  stream?: string;
-  eligibility?: string;
-  maxMinPercentage?: number | 'all';
-  deadlineWindow?: 'all' | '30days' | '60days' | '90days';
-  sortBy?: ScholarshipSortOption;
-  page?: number;
-  pageSize?: number;
 }
 
 export type InstitutionType =
@@ -121,11 +74,8 @@ export interface InstitutionInfo {
   tehsil: 'D.I. Khan City' | 'Paharpur' | 'Paroa' | 'Kulachi' | 'Daraban';
   classesOffered: ClassLevel[];
   contactInfo: string;
-  highlight: string;
   verifiedEntry: boolean;
   isDemoEntry: boolean;
-  accentColor: string;
-  imageUrl: string;
 }
 
 export interface InstitutionRequest {
@@ -136,4 +86,21 @@ export interface InstitutionRequest {
   requestedBy: string;
   status: 'Pending Review' | 'Approved' | 'Declined';
   createdAt: string;
+}
+
+export type ScholarshipSortOption =
+  | 'deadline-asc'
+  | 'deadline-desc'
+  | 'min-marks-asc'
+  | 'featured'
+  | 'title-asc';
+
+export interface ScholarshipQueryParams {
+  search?: string;
+  classLevel?: string;
+  scholarshipType?: string;
+  status?: string;
+  sortBy?: ScholarshipSortOption;
+  page?: number;
+  pageSize?: number;
 }

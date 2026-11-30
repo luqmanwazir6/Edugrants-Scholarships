@@ -1,116 +1,72 @@
 import { motion } from 'framer-motion';
-import {
-  Calculator,
-  CheckSquare,
-  Compass,
-  FileUp,
-  Send,
-  ShieldCheck,
-} from 'lucide-react';
+import { Calculator, CheckCircle2, FileUp, User } from 'lucide-react';
 import { SectionHeader } from '@/components/shared/SectionHeader';
 
 const steps = [
   {
     step: '01',
-    title: 'Select Scholarship & Class',
-    description:
-      'Pick a Class 9, 10, 11, or 12 grant in D.I. Khan and inspect its rules.',
-    icon: Compass,
+    title: 'Fill in your information',
+    description: 'Enter your personal details, area in D.I. Khan, and guardian contact.',
+    icon: User,
   },
   {
     step: '02',
-    title: 'Check Marks & Eligibility',
-    description:
-      'Enter Obtained / Total Marks to auto-calculate % and view exact eligibility reasons.',
+    title: 'Add your academic details',
+    description: 'Choose your school or college, Class 9–12, and marks for auto percentage.',
     icon: Calculator,
   },
   {
     step: '03',
-    title: 'Attach Required Documents',
-    description:
-      'Submit only the documents requested by that scholarship (DMC, B-Form, Bonafide, etc.).',
+    title: 'Upload required documents',
+    description: 'Attach only the required or optional files needed for your chosen scholarship.',
     icon: FileUp,
   },
   {
     step: '04',
-    title: 'Submit & Admin Review',
-    description:
-      'Submit your demo application, track committee verification, and view award status.',
-    icon: Send,
+    title: 'Complete application & payment',
+    description: 'Review your summary, complete the payment step if applicable, and get a reference ID.',
+    icon: CheckCircle2,
   },
-];
-
-const statusFlow = [
-  'Draft',
-  'Submitted',
-  'Under Review',
-  'Documents Required',
-  'Verified',
-  'Approved',
-  'Awarded',
 ];
 
 export function HowItWorksSection() {
   return (
-    <section id="process" className="bg-white/80 py-20">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <SectionHeader
-          eyebrow="Transparent Process"
-          title="How the scholarship & review process works"
-          subtitle="Structured 8-step student application flow paired with committee verification — no blind rejections or guesswork."
-        />
+    <section id="how-it-works" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <SectionHeader
+        eyebrow="How It Works"
+        title="Four simple steps to apply"
+        subtitle="Designed like a clean mobile app so students in Classes 9–12 can apply without confusion."
+      />
 
-        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.step}
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.4, delay: idx * 0.08 }}
-                className="relative rounded-2xl border border-[#E5EAF2] bg-white p-6 shadow-sm"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#2F80ED]/10 text-[#2F80ED]">
-                    <Icon className="h-6 w-6" />
-                  </div>
-                  <span className="text-2xl font-extrabold text-[#E5EAF2]">
-                    {item.step}
-                  </span>
+      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {steps.map((item, idx) => {
+          const Icon = item.icon;
+          return (
+            <motion.div
+              key={item.step}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.35, delay: idx * 0.06 }}
+              className="rounded-2xl border border-[#E5EAF2] bg-white p-6 shadow-sm"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#2F80ED]/10 text-[#2F80ED]">
+                  <Icon className="h-5 w-5" />
                 </div>
-                <h3 className="mt-5 text-lg font-bold text-[#14213D]">{item.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#64748B]">
-                  {item.description}
-                </p>
-              </motion.div>
-            );
-          })}
-        </div>
-
-        {/* Status Pipeline Strip */}
-        <div className="mt-10 rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#14213D]">
-              <ShieldCheck className="h-4 w-4 text-[#2F80ED]" />
-              <span>Application Lifecycle Statuses</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {statusFlow.map((st, idx) => (
-                <span
-                  key={st}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E5EAF2] bg-white px-3 py-1 text-xs font-semibold text-[#14213D]"
-                >
-                  <CheckSquare className="h-3 w-3 text-[#2F80ED]" />
-                  <span>
-                    {idx + 1}. {st}
-                  </span>
+                <span className="text-2xl font-extrabold text-[#E5EAF2]">
+                  {item.step}
                 </span>
-              ))}
-            </div>
-          </div>
-        </div>
+              </div>
+              <h3 className="mt-5 text-base font-bold text-[#14213D]">
+                {item.title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[#64748B]">
+                {item.description}
+              </p>
+            </motion.div>
+          );
+        })}
       </div>
     </section>
   );
