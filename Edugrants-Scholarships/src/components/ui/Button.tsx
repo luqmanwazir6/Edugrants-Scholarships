@@ -15,15 +15,15 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#2F80ED] text-white hover:bg-[#256FD6] active:bg-[#1E5EC0] shadow-[0_10px_25px_-8px_rgba(47,128,237,0.45)] focus-visible:ring-[#2F80ED]/40',
+    'bg-[#1D4ED8] text-white hover:bg-[#1E40AF] active:bg-[#1E3A8A] shadow-sm focus-visible:ring-[#1D4ED8]/30',
   secondary:
-    'bg-[#14213D] text-white hover:bg-[#1E2F54] active:bg-[#0F1930] shadow-sm focus-visible:ring-[#14213D]/30',
+    'bg-[#102A43] text-white hover:bg-[#0F172A] active:bg-[#0B1120] shadow-sm focus-visible:ring-[#102A43]/30',
   accent:
-    'bg-[#FFC928] text-[#14213D] font-semibold hover:bg-[#F2B912] active:bg-[#E4AC0A] shadow-[0_10px_25px_-8px_rgba(255,201,40,0.5)] focus-visible:ring-[#FFC928]/50',
+    'bg-[#FFC928] text-[#102A43] font-semibold hover:bg-[#F2B912] active:bg-[#E4AC0A] shadow-sm focus-visible:ring-[#FFC928]/40',
   outline:
-    'bg-white text-[#14213D] border border-[#E5EAF2] hover:border-[#2F80ED]/40 hover:bg-[#F5F9FF] focus-visible:ring-[#2F80ED]/30',
+    'bg-[#FFFFFF] text-[#102A43] border border-[#E2E8F0] hover:border-[#1D4ED8]/50 hover:bg-[#F8FAFC] focus-visible:ring-[#1D4ED8]/25',
   ghost:
-    'bg-transparent text-[#64748B] hover:text-[#14213D] hover:bg-[#F5F9FF] focus-visible:ring-[#2F80ED]/30',
+    'bg-transparent text-[#334155] hover:text-[#102A43] hover:bg-[#F8FAFC] focus-visible:ring-[#1D4ED8]/25',
   danger:
     'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 focus-visible:ring-red-500/30',
 };

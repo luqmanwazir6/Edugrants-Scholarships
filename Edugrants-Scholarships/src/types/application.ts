@@ -46,9 +46,8 @@ export interface ApplicationDraft {
   area: string;
   guardianName: string;
   guardianPhone: string;
-  // Step 2: School / College
-  schoolOrCollege: string;
-  institutionType: string;
+  // Step 2: Educational Class & Matric History
+  matricInstitutionName: string;
   currentClass: ClassLevel;
   academicSession: string;
   board: string;
@@ -96,9 +95,8 @@ export interface SubmittedApplication {
     guardianName: string;
     guardianPhone: string;
   };
-  school: {
-    schoolOrCollege: string;
-    institutionType: string;
+  education: {
+    matricInstitutionName: string;
     currentClass: ClassLevel;
     academicSession: string;
     board: string;

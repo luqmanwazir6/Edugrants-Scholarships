@@ -28,41 +28,50 @@ export function ContactPage() {
 
   return (
     <PublicLayout>
-      <section className="bg-gradient-to-br from-[#2F80ED] via-[#69B3F0] to-[#75B8F0] py-12 text-white">
+      <section className="border-b border-[#E2E8F0] bg-[#FFFFFF] py-12">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-          <h1 className="text-3xl font-extrabold sm:text-4xl">Contact Support</h1>
-          <p className="mt-2 text-sm text-white/90 sm:text-base">
+          <h1 className="text-3xl font-extrabold text-[#102A43] sm:text-4xl">
+            Contact Support
+          </h1>
+          <p className="mt-2 text-sm text-[#334155] sm:text-base">
             Have a question about your Class 9–12 scholarship application, documents,
             or payment verification? Reach out below.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-5xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.4fr]">
-        <Card className="space-y-5 h-fit">
-          <h2 className="text-lg font-bold text-[#14213D]">D.I. Khan Support Desk</h2>
-          <div className="space-y-4 text-sm text-[#64748B]">
+      <section className="mx-auto grid max-w-5xl gap-8 bg-[#FFFFFF] px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.4fr]">
+        <Card className="h-fit space-y-5">
+          <h2 className="text-lg font-bold text-[#102A43]">Support Desk</h2>
+          <div className="space-y-4 text-sm text-[#334155]">
             <p className="flex items-start gap-3">
-              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#2F80ED]" />
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]" />
               <span>{adminSettings.district}</span>
             </p>
             <p className="flex items-start gap-3">
-              <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#2F80ED]" />
-              <span>{adminSettings.contactPhone}</span>
+              <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]" />
+              <a href="tel:03369057588" className="hover:text-[#1D4ED8]">
+                {adminSettings.contactPhone}
+              </a>
             </p>
             <p className="flex items-start gap-3">
-              <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#2F80ED]" />
-              <span>{adminSettings.contactEmail}</span>
+              <Mail className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]" />
+              <a
+                href={`mailto:${adminSettings.contactEmail}`}
+                className="hover:text-[#1D4ED8]"
+              >
+                {adminSettings.contactEmail}
+              </a>
             </p>
           </div>
-          <p className="rounded-xl bg-[#F5F9FF] p-3.5 text-xs text-[#64748B]">
+          <p className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-xs text-[#64748B]">
             Demo notice: contact messages submitted here are stored locally for
             frontend demonstration.
           </p>
         </Card>
 
         <Card>
-          <h2 className="text-lg font-bold text-[#14213D]">Send an Inquiry</h2>
+          <h2 className="text-lg font-bold text-[#102A43]">Send an Inquiry</h2>
           <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
             <Input
               label="Full Name"
@@ -78,18 +87,18 @@ export function ContactPage() {
             />
             <Input
               label="Subject"
-              placeholder="e.g., Missing School Name or Payment Check"
+              placeholder="e.g., Application Status or Payment Check"
               error={errors.subject?.message}
               {...register('subject')}
             />
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#14213D]">
+              <label className="mb-1.5 block text-sm font-medium text-[#102A43]">
                 Message
               </label>
               <textarea
                 rows={4}
                 placeholder="Write your question..."
-                className="w-full rounded-xl border border-[#E5EAF2] px-3.5 py-2.5 text-sm text-[#14213D] focus:border-[#2F80ED] focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/15"
+                className="w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2.5 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-4 focus:ring-[#1D4ED8]/15"
                 {...register('message')}
               />
               {errors.message && (

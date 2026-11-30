@@ -1,4 +1,4 @@
-import type { ClassLevel, DocumentCategory } from './scholarship';
+import type { DocumentCategory } from './scholarship';
 
 export interface PaymentMethodConfig {
   id: string;
@@ -36,15 +36,4 @@ export interface ContactInquiry {
   subject: string;
   message: string;
   createdAt: string;
-}
-
-export interface StudentSummaryRow {
-  studentName: string;
-  phone: string;
-  guardianName: string;
-  classLevel: ClassLevel;
-  schoolOrCollege: string;
-  percentage: number;
-  applicationsCount: number;
-  documentsCount: number;
 }

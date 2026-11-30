@@ -7,7 +7,6 @@ export const INITIAL_SCHOLARSHIPS: Scholarship[] = [
     title: 'D.I. Khan Intermediate Merit Scholarship (Class 11 & 12 · Demo)',
     scholarshipType: 'Merit-based',
     status: 'Open',
-    institutionScope: 'All D.I. Khan Colleges & Higher Secondary Schools',
     classLevels: ['Class 11', 'Class 12'],
     awardAmount: 'PKR 4,000/month + Fee Support (Demo)',
     minPercentage: 75,
@@ -36,7 +35,7 @@ export const INITIAL_SCHOLARSHIPS: Scholarship[] = [
       {
         id: 'doc-req-3',
         category: 'School Certificate',
-        label: 'School / College Bonafide Certificate',
+        label: 'Bonafide / Enrollment Certificate',
         requirement: 'Required',
       },
       {
@@ -55,13 +54,12 @@ export const INITIAL_SCHOLARSHIPS: Scholarship[] = [
     title: 'D.I. Khan Need-Based Educational Fee Support (Class 9–12 · Demo)',
     scholarshipType: 'Need-based',
     status: 'Open',
-    institutionScope: 'All D.I. Khan Schools & Colleges',
     classLevels: ['Class 9', 'Class 10', 'Class 11', 'Class 12'],
     awardAmount: 'Fee Waiver + PKR 3,500/month (Demo)',
     minPercentage: 60,
     deadline: '2027-02-05',
     description:
-      'Financial assistance program supporting deserving Class 9, 10, 11, and 12 students across Dera Ismail Khan with school/college fees.',
+      'Financial assistance program supporting deserving Class 9, 10, 11, and 12 students across Dera Ismail Khan.',
     academicRequirementNote: 'Minimum 60% passing marks in previous annual or board exam',
     financialCriteriaNote: 'Requires family income range, guardian occupation & dependents',
     collectSupportInfo: true,
@@ -114,7 +112,6 @@ export const INITIAL_SCHOLARSHIPS: Scholarship[] = [
     title: 'Class 9 & 10 Books & Exam Fee Support (Demo)',
     scholarshipType: 'Books and educational materials',
     status: 'Open',
-    institutionScope: 'D.I. Khan High & Higher Secondary Schools',
     classLevels: ['Class 9', 'Class 10'],
     awardAmount: 'Textbooks + Board Exam Fee (Demo)',
     minPercentage: 55,
@@ -137,7 +134,7 @@ export const INITIAL_SCHOLARSHIPS: Scholarship[] = [
       {
         id: 'doc-req-11',
         category: 'School Certificate',
-        label: 'School Enrollment Certificate',
+        label: 'Enrollment Certificate',
         requirement: 'Required',
       },
       {
@@ -156,13 +153,12 @@ export const INITIAL_SCHOLARSHIPS: Scholarship[] = [
     title: 'D.I. Khan Merit & Need Combined Scholarship (Class 9–12 · Demo)',
     scholarshipType: 'Merit and need-based',
     status: 'Closing Soon',
-    institutionScope: 'City & Tehsil Schools/Colleges (D.I. Khan)',
     classLevels: ['Class 9', 'Class 10', 'Class 11', 'Class 12'],
     awardAmount: 'PKR 25,000 Annual Support (Demo)',
     minPercentage: 70,
     deadline: '2026-12-28',
     description:
-      'Combined merit-and-need program open to Class 9–12 students across D.I. Khan City, Paharpur, Paroa, and Kulachi.',
+      'Combined merit-and-need program open to Class 9–12 students in Dera Ismail Khan.',
     academicRequirementNote: 'Minimum 70% marks in previous exam',
     financialCriteriaNote: 'Family income range & guardian occupation',
     collectSupportInfo: true,
@@ -179,7 +175,7 @@ export const INITIAL_SCHOLARSHIPS: Scholarship[] = [
       {
         id: 'doc-req-14',
         category: 'School Certificate',
-        label: 'Institution Bonafide Letter',
+        label: 'Bonafide Letter',
         requirement: 'Required',
       },
       {

@@ -43,11 +43,6 @@ const AdminStudentsPage = lazy(() =>
     default: m.AdminStudentsPage,
   })),
 );
-const AdminInstitutionsPage = lazy(() =>
-  import('@/pages/admin/AdminInstitutionsPage').then((m) => ({
-    default: m.AdminInstitutionsPage,
-  })),
-);
 const AdminScholarshipsPage = lazy(() =>
   import('@/pages/admin/AdminScholarshipsPage').then((m) => ({
     default: m.AdminScholarshipsPage,
@@ -81,10 +76,10 @@ const NotFoundPage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F5F9FF]">
+    <div className="flex min-h-screen items-center justify-center bg-[#FFFFFF]">
       <div className="flex flex-col items-center gap-3">
-        <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#2F80ED]/25 border-t-[#2F80ED]" />
-        <p className="text-xs font-semibold text-[#64748B]">Loading Scholar Motive...</p>
+        <div className="h-9 w-9 animate-spin rounded-full border-4 border-[#E2E8F0] border-t-[#1D4ED8]" />
+        <p className="text-xs font-semibold text-[#334155]">Loading Scholar Motive...</p>
       </div>
     </div>
   );
@@ -108,7 +103,6 @@ export function AppRouter() {
           <Route path="/admin" element={<AdminOverviewPage />} />
           <Route path="/admin/applications" element={<AdminApplicationsPage />} />
           <Route path="/admin/students" element={<AdminStudentsPage />} />
-          <Route path="/admin/institutions" element={<AdminInstitutionsPage />} />
           <Route path="/admin/scholarships" element={<AdminScholarshipsPage />} />
           <Route path="/admin/documents" element={<AdminDocumentsPage />} />
           <Route path="/admin/payments" element={<AdminPaymentsPage />} />

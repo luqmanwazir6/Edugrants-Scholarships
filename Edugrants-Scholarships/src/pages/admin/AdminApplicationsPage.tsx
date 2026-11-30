@@ -21,7 +21,6 @@ import type { ApplicationStatus, SubmittedApplication } from '@/types/applicatio
 export function AdminApplicationsPage() {
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('all');
-  const [instFilter, setInstFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
@@ -29,7 +28,6 @@ export function AdminApplicationsPage() {
   const [rejectReason, setRejectReason] = useState('');
 
   const applications = useAppStore((s) => s.submittedApplications);
-  const institutions = useAppStore((s) => s.institutions);
   const updateReview = useAppStore((s) => s.updateApplicationReview);
   const verifyDoc = useAppStore((s) => s.verifyApplicationDocument);
 
@@ -39,9 +37,7 @@ export function AdminApplicationsPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return applications.filter((app) => {
-      if (classFilter !== 'all' && app.school.currentClass !== classFilter)
-        return false;
-      if (instFilter !== 'all' && app.school.schoolOrCollege !== instFilter)
+      if (classFilter !== 'all' && app.education.currentClass !== classFilter)
         return false;
       if (statusFilter !== 'all' && app.status !== statusFilter) return false;
       if (!q) return true;
@@ -49,10 +45,10 @@ export function AdminApplicationsPage() {
         app.personal.fullName.toLowerCase().includes(q) ||
         app.referenceNumber.toLowerCase().includes(q) ||
         app.scholarshipTitle.toLowerCase().includes(q) ||
-        app.school.schoolOrCollege.toLowerCase().includes(q)
+        app.education.matricInstitutionName.toLowerCase().includes(q)
       );
     });
-  }, [applications, search, classFilter, instFilter, statusFilter]);
+  }, [applications, search, classFilter, statusFilter]);
 
   const openModal = (app: SubmittedApplication) => {
     setSelectedId(app.id);
@@ -64,18 +60,18 @@ export function AdminApplicationsPage() {
   return (
     <AdminLayout
       title="Applications Management"
-      subtitle="Review student info, marks, documents, request missing info, and approve or reject."
+      subtitle="Review student info, educational history, marks, documents, and approve or reject."
     >
       <div className="space-y-6">
-        <Card className="grid gap-3 md:grid-cols-4">
-          <div className="relative md:col-span-1">
+        <Card className="grid gap-3 md:grid-cols-3">
+          <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ref #, student, or school..."
-              className="h-11 w-full rounded-xl border border-[#E5EAF2] bg-white pl-10 pr-4 text-sm text-[#14213D]"
+              placeholder="Search ref #, student, or Matric institution..."
+              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
             />
           </div>
           <Select
@@ -88,15 +84,6 @@ export function AdminApplicationsPage() {
               { label: 'Class 10', value: 'Class 10' },
               { label: 'Class 11', value: 'Class 11' },
               { label: 'Class 12', value: 'Class 12' },
-            ]}
-          />
-          <Select
-            aria-label="Filter by institution"
-            value={instFilter}
-            onChange={(e) => setInstFilter(e.target.value)}
-            options={[
-              { label: 'All Institutions', value: 'all' },
-              ...institutions.map((i) => ({ label: i.name, value: i.name })),
             ]}
           />
           <Select
@@ -124,7 +111,6 @@ export function AdminApplicationsPage() {
                 onClick={() => {
                   setSearch('');
                   setClassFilter('all');
-                  setInstFilter('all');
                   setStatusFilter('all');
                 }}
               >
@@ -136,35 +122,35 @@ export function AdminApplicationsPage() {
           <Card padding="none" className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[880px] text-left text-sm">
-                <thead className="border-b border-[#E5EAF2] bg-[#F5F9FF] text-xs font-bold uppercase text-[#64748B]">
+                <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold uppercase text-[#64748B]">
                   <tr>
                     <th className="px-6 py-3.5">Ref &amp; Student</th>
-                    <th className="px-4 py-3.5">Class &amp; Institution</th>
+                    <th className="px-4 py-3.5">Class &amp; Matric Institution</th>
                     <th className="px-4 py-3.5">Marks (%)</th>
                     <th className="px-4 py-3.5">Payment</th>
                     <th className="px-4 py-3.5">Status</th>
                     <th className="px-6 py-3.5 text-right">Review</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5EAF2]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {filtered.map((app) => (
-                    <tr key={app.id} className="hover:bg-[#F5F9FF]/50">
+                    <tr key={app.id} className="hover:bg-[#F8FAFC]">
                       <td className="px-6 py-4">
-                        <p className="font-mono text-xs font-bold text-[#2F80ED]">
+                        <p className="font-mono text-xs font-bold text-[#1D4ED8]">
                           {app.referenceNumber}
                         </p>
-                        <p className="font-bold text-[#14213D]">
+                        <p className="font-bold text-[#102A43]">
                           {app.personal.fullName}
                         </p>
                       </td>
                       <td className="px-4 py-4 text-xs">
-                        <Badge variant="sky">{app.school.currentClass}</Badge>
-                        <p className="mt-1 text-[#64748B]">
-                          {app.school.schoolOrCollege}
+                        <Badge variant="sky">{app.education.currentClass}</Badge>
+                        <p className="mt-1 text-[#334155]">
+                          {app.education.matricInstitutionName}
                         </p>
                       </td>
                       <td className="px-4 py-4">
-                        <p className="font-bold text-[#2F80ED]">
+                        <p className="font-bold text-[#1D4ED8]">
                           {app.academic.percentage}%
                         </p>
                         <p className="text-[11px] text-[#64748B]">
@@ -205,48 +191,48 @@ export function AdminApplicationsPage() {
       >
         {selected && (
           <div className="space-y-5">
-            <div className="grid gap-3 rounded-2xl bg-[#F5F9FF] p-4 text-xs sm:grid-cols-3">
+            <div className="grid gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs sm:grid-cols-3">
               <div>
                 <p className="text-[#64748B]">Student &amp; Phone</p>
-                <p className="font-bold text-[#14213D]">
+                <p className="font-bold text-[#102A43]">
                   {selected.personal.fullName} ({selected.personal.phone})
                 </p>
-                <p className="text-[#64748B]">
+                <p className="text-[#334155]">
                   Guardian: {selected.personal.guardianName}
                 </p>
               </div>
               <div>
-                <p className="text-[#64748B]">School &amp; Class</p>
-                <p className="font-bold text-[#14213D]">
-                  {selected.school.currentClass} · {selected.school.schoolOrCollege}
+                <p className="text-[#64748B]">Class &amp; Matric Completed From</p>
+                <p className="font-bold text-[#102A43]">
+                  {selected.education.currentClass} · {selected.education.matricInstitutionName}
                 </p>
-                <p className="text-[#64748B]">{selected.school.board}</p>
+                <p className="text-[#334155]">{selected.education.board}</p>
               </div>
               <div>
                 <p className="text-[#64748B]">Marks &amp; Support</p>
-                <p className="font-bold text-[#2F80ED]">
+                <p className="font-bold text-[#1D4ED8]">
                   {selected.academic.obtainedMarks}/{selected.academic.totalMarks} (
                   {selected.academic.percentage}%)
                 </p>
-                <p className="text-[#64748B]">
+                <p className="text-[#334155]">
                   {selected.support.familyIncomeRange || 'Merit track'}
                 </p>
               </div>
             </div>
 
             <div>
-              <h3 className="text-sm font-bold text-[#14213D]">
+              <h3 className="text-sm font-bold text-[#102A43]">
                 Documents Verification ({selected.documents.length})
               </h3>
               <div className="mt-2.5 space-y-2">
                 {selected.documents.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E5EAF2] p-3 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3 sm:flex-row sm:items-center"
                   >
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-[#14213D]">
+                        <span className="text-sm font-bold text-[#102A43]">
                           {doc.fileName}
                         </span>
                         <Badge
@@ -318,7 +304,7 @@ export function AdminApplicationsPage() {
                   rows={2}
                   value={noteDraft}
                   onChange={(e) => setNoteDraft(e.target.value)}
-                  className="w-full rounded-xl border border-[#E5EAF2] p-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-2.5 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
                 />
                 <Button
                   size="sm"
@@ -343,7 +329,7 @@ export function AdminApplicationsPage() {
                   rows={2}
                   value={missingMsg}
                   onChange={(e) => setMissingMsg(e.target.value)}
-                  className="w-full rounded-xl border border-[#E5EAF2] p-2.5 text-sm"
+                  className="w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-2.5 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
                 />
                 <Button
                   size="sm"
@@ -357,14 +343,14 @@ export function AdminApplicationsPage() {
                       historyAction: `Requested missing info: ${missingMsg || 'Documents'}`,
                     })
                   }
-                  leftIcon={<FileWarning className="h-3.5 w-3.5 text-[#9A6B00]" />}
+                  leftIcon={<FileWarning className="h-3.5 w-3.5 text-[#854D0E]" />}
                 >
                   Request Missing Info
                 </Button>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2 border-t border-[#E5EAF2] pt-4">
+            <div className="flex flex-wrap gap-2 border-t border-[#E2E8F0] pt-4">
               {(
                 [
                   'Under Review',

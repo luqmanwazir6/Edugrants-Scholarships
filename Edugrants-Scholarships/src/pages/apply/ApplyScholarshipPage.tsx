@@ -4,13 +4,10 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Building2,
   CheckCircle2,
   CreditCard,
   Eye,
   FileText,
-  PlusCircle,
-  Search,
   Send,
   ShieldCheck,
   Trash2,
@@ -29,7 +26,6 @@ import type { SubmittedApplication, UploadedApplicationDoc } from '@/types/appli
 import type {
   ClassLevel,
   DocumentCategory,
-  InstitutionType,
   ScholarshipDocumentRequirement,
 } from '@/types/scholarship';
 import { cn } from '@/utils/cn';
@@ -37,7 +33,7 @@ import { calculatePercentage } from '@/utils/marks';
 
 const STEP_LABELS = [
   'Personal Info',
-  'School / College',
+  'Education & Matric',
   'Academic & Marks',
   'Support Info',
   'Documents',
@@ -50,11 +46,6 @@ export function ApplyScholarshipPage() {
   const [searchParams] = useSearchParams();
   const [step, setStep] = useState(1);
   const [stepError, setStepError] = useState<string | null>(null);
-  const [instSearch, setInstSearch] = useState('');
-  const [reqModalOpen, setReqModalOpen] = useState(false);
-  const [reqInstName, setReqInstName] = useState('');
-  const [reqInstType, setReqInstType] = useState<InstitutionType>('Government School');
-  const [reqInstArea, setReqInstArea] = useState('');
   const [previewFile, setPreviewFile] = useState<{
     name: string;
     url?: string;
@@ -65,15 +56,12 @@ export function ApplyScholarshipPage() {
   );
 
   const scholarships = useAppStore((s) => s.scholarships);
-  const institutions = useAppStore((s) => s.institutions);
   const adminSettings = useAppStore((s) => s.adminSettings);
   const draft = useAppStore((s) => s.applicationDraft);
   const updateDraft = useAppStore((s) => s.updateDraft);
   const resetDraft = useAppStore((s) => s.resetDraft);
   const submitApplication = useAppStore((s) => s.submitApplication);
-  const requestInstitution = useAppStore((s) => s.requestInstitution);
 
-  // Respect optional ?class=Class%209 query param from Homepage class cards
   useEffect(() => {
     const classParam = searchParams.get('class') as ClassLevel | null;
     if (
@@ -105,23 +93,14 @@ export function ApplyScholarshipPage() {
     [draft.obtainedMarks, draft.totalMarks],
   );
 
-  const filteredInstitutions = useMemo(() => {
-    const q = instSearch.trim().toLowerCase();
-    return institutions.filter(
-      (inst) =>
-        !q ||
-        inst.name.toLowerCase().includes(q) ||
-        inst.area.toLowerCase().includes(q) ||
-        inst.type.toLowerCase().includes(q),
-    );
-  }, [institutions, instSearch]);
-
   const enabledPaymentMethods = adminSettings.paymentMethods.filter((m) => m.enabled);
   const selectedPaymentMethodObj =
     enabledPaymentMethods.find((m) => m.name === draft.paymentMethod) ??
     enabledPaymentMethods[0];
 
-  const feeRequired = Boolean(scholarship?.paymentRequired && scholarship.applicationFeePkr > 0);
+  const feeRequired = Boolean(
+    scholarship?.paymentRequired && scholarship.applicationFeePkr > 0,
+  );
   const feeAmount = scholarship?.applicationFeePkr ?? 0;
 
   const validateAndNext = () => {
@@ -144,9 +123,13 @@ export function ApplyScholarshipPage() {
     }
 
     if (step === 2) {
-      if (!draft.schoolOrCollege.trim() || !draft.currentClass || !draft.board.trim()) {
+      if (
+        !draft.matricInstitutionName.trim() ||
+        !draft.currentClass ||
+        !draft.board.trim()
+      ) {
         setStepError(
-          'Please select your School or College in D.I. Khan, Current Class (9–12), and Board.',
+          'Please select your Current Class (9–12), enter where Matric was completed from, and specify Board.',
         );
         return;
       }
@@ -196,7 +179,9 @@ export function ApplyScholarshipPage() {
 
     if (step === 6) {
       if (!draft.confirmedReview) {
-        setStepError('Please check the confirmation box after reviewing your application.');
+        setStepError(
+          'Please check the confirmation box after reviewing your application.',
+        );
         return;
       }
     }
@@ -204,7 +189,7 @@ export function ApplyScholarshipPage() {
     if (step === 7) {
       if (feeRequired && (!draft.transactionRef.trim() || !draft.paymentProofName)) {
         setStepError(
-          'Please enter your Transaction / Reference Number and upload payment proof (or switch to a no-fee scholarship).',
+          'Please enter your Transaction / Reference Number and upload payment proof.',
         );
         return;
       }
@@ -284,52 +269,33 @@ export function ApplyScholarshipPage() {
     e.target.value = '';
   };
 
-  const handleRequestInstitution = () => {
-    if (!reqInstName.trim() || !reqInstArea.trim()) return;
-    requestInstitution({
-      institutionName: reqInstName.trim(),
-      type: reqInstType,
-      area: reqInstArea.trim(),
-      requestedBy: draft.fullName || 'Student Applicant',
-    });
-    updateDraft({
-      schoolOrCollege: `${reqInstName.trim()} (Pending Verification)`,
-      institutionType: reqInstType,
-    });
-    setReqInstName('');
-    setReqInstArea('');
-    setReqModalOpen(false);
-  };
-
   return (
     <PublicLayout>
-      {/* Compact Blue App Header */}
-      <section className="bg-gradient-to-r from-[#2F80ED] via-[#5BA6EE] to-[#69B3F0] pb-10 pt-8 text-white">
+      {/* Clean White Stepper Header */}
+      <section className="border-b border-[#E2E8F0] bg-[#FFFFFF] py-8">
         <div className="mx-auto max-w-2xl px-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
+            <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#1D4ED8]">
               Step {step} of 8 · {STEP_LABELS[step - 1]}
             </span>
-            <span className="text-xs font-semibold text-white/90">
+            <span className="text-xs font-semibold text-[#64748B]">
               {Math.round((step / 8) * 100)}% Complete
             </span>
           </div>
 
-          <h1 className="mt-3 text-2xl font-extrabold sm:text-3xl">
+          <h1 className="mt-3 text-2xl font-extrabold text-[#102A43] sm:text-3xl">
             Scholarship Application
           </h1>
 
-          {/* Smooth Progress Bar */}
-          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/25">
+          <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
             <motion.div
-              className="h-full rounded-full bg-[#FFC928]"
+              className="h-full rounded-full bg-[#1D4ED8]"
               initial={false}
               animate={{ width: `${(step / 8) * 100}%` }}
               transition={{ duration: 0.3 }}
             />
           </div>
 
-          {/* Clickable Step Dots */}
           <div className="mt-3 grid grid-cols-8 gap-1.5">
             {STEP_LABELS.map((label, idx) => {
               const num = idx + 1;
@@ -352,8 +318,8 @@ export function ApplyScholarshipPage() {
                     isCurrent
                       ? 'bg-[#FFC928]'
                       : isDone
-                        ? 'cursor-pointer bg-white'
-                        : 'bg-white/30',
+                        ? 'cursor-pointer bg-[#1D4ED8]'
+                        : 'bg-[#E2E8F0]',
                   )}
                 />
               );
@@ -362,14 +328,13 @@ export function ApplyScholarshipPage() {
         </div>
       </section>
 
-      {/* Main Mobile-First Single-Column Wizard Card */}
-      <section className="mx-auto -mt-5 max-w-2xl px-4 pb-28 sm:pb-14">
-        <Card padding="lg" className="shadow-[0_20px_50px_-15px_rgba(20,33,61,0.12)]">
-          {/* Program Selector on Step 1 */}
+      {/* Main Single-Column White Application Card */}
+      <section className="mx-auto max-w-2xl bg-[#FFFFFF] px-4 py-8 pb-28 sm:pb-14">
+        <Card padding="lg">
           {step === 1 && (
-            <div className="mb-6 rounded-2xl border border-[#69B3F0]/40 bg-[#F5F9FF] p-4">
+            <div className="mb-6 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
               <Select
-                label="Select Scholarship Program (D.I. Khan Classes 9–12)"
+                label="Select Scholarship Program (Classes 9–12)"
                 value={draft.scholarshipId}
                 onChange={(e) =>
                   updateDraft({ scholarshipId: e.target.value, documents: [] })
@@ -380,7 +345,7 @@ export function ApplyScholarshipPage() {
                 }))}
               />
               {scholarship && (
-                <div className="mt-2.5 flex flex-wrap gap-2 text-xs text-[#64748B]">
+                <div className="mt-3 flex flex-wrap gap-2 text-xs text-[#64748B]">
                   <Badge variant="blue">{scholarship.scholarshipType}</Badge>
                   <Badge variant="sky">Min {scholarship.minPercentage}%</Badge>
                   <Badge variant={scholarship.paymentRequired ? 'yellow' : 'success'}>
@@ -413,7 +378,7 @@ export function ApplyScholarshipPage() {
               {step === 1 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#14213D]">
+                    <h2 className="text-lg font-extrabold text-[#102A43]">
                       Step 1 — Personal Information
                     </h2>
                     <p className="text-xs text-[#64748B]">
@@ -496,106 +461,44 @@ export function ApplyScholarshipPage() {
                 </>
               )}
 
-              {/* STEP 2 — SCHOOL OR COLLEGE INFORMATION */}
+              {/* STEP 2 — EDUCATIONAL CLASS & MATRIC HISTORY (NO DIRECTORY) */}
               {step === 2 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#14213D]">
-                      Step 2 — School or College Information
+                    <h2 className="text-lg font-extrabold text-[#102A43]">
+                      Step 2 — Class &amp; Matric Educational History
                     </h2>
                     <p className="text-xs text-[#64748B]">
-                      Search and pick your D.I. Khan institution (Classes 9–12 only).
+                      Select your current class (9–12) and type the school or college
+                      name where you completed Matric.
                     </p>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium text-[#14213D]">
-                      Search School or College in D.I. Khan *
-                    </label>
-                    <div className="relative">
-                      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
-                      <input
-                        type="text"
-                        value={instSearch}
-                        onChange={(e) => setInstSearch(e.target.value)}
-                        placeholder="Type school/college name or area..."
-                        className="h-11 w-full rounded-xl border border-[#E5EAF2] bg-white pl-10 pr-4 text-sm text-[#14213D] focus:border-[#2F80ED] focus:outline-none focus:ring-4 focus:ring-[#2F80ED]/15"
-                      />
-                    </div>
+                  <Select
+                    label="Current Class (9–12 only) *"
+                    value={draft.currentClass}
+                    onChange={(e) =>
+                      updateDraft({ currentClass: e.target.value as ClassLevel })
+                    }
+                    options={[
+                      { label: 'Class 9', value: 'Class 9' },
+                      { label: 'Class 10', value: 'Class 10' },
+                      { label: 'Class 11', value: 'Class 11' },
+                      { label: 'Class 12', value: 'Class 12' },
+                    ]}
+                  />
 
-                    <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-2">
-                      {filteredInstitutions.map((inst) => {
-                        const selected = draft.schoolOrCollege === inst.name;
-                        return (
-                          <button
-                            key={inst.id}
-                            type="button"
-                            onClick={() =>
-                              updateDraft({
-                                schoolOrCollege: inst.name,
-                                institutionType: inst.type,
-                              })
-                            }
-                            className={cn(
-                              'flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition',
-                              selected
-                                ? 'bg-[#2F80ED] text-white shadow-xs'
-                                : 'bg-white text-[#14213D] hover:bg-[#F5F9FF]',
-                            )}
-                          >
-                            <div className="min-w-0">
-                              <p className="truncate font-bold">{inst.name}</p>
-                              <p
-                                className={cn(
-                                  'truncate text-[11px]',
-                                  selected ? 'text-white/85' : 'text-[#64748B]',
-                                )}
-                              >
-                                {inst.type} · {inst.area}
-                              </p>
-                            </div>
-                            <Building2 className="h-4 w-4 shrink-0" />
-                          </button>
-                        );
-                      })}
-                      {filteredInstitutions.length === 0 && (
-                        <p className="py-3 text-center text-xs text-[#64748B]">
-                          No matching institution found.
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setReqModalOpen(true)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#2F80ED] hover:underline"
-                    >
-                      <PlusCircle className="h-3.5 w-3.5" />
-                      <span>Missing your school or college? Request to add it</span>
-                    </button>
-                  </div>
+                  <Input
+                    label="Matric Completed From (School/College Name) *"
+                    placeholder="Type your Matric school or college name manually"
+                    hint="Enter this for educational history only (e.g., Govt. High School No. 1 D.I. Khan)."
+                    value={draft.matricInstitutionName}
+                    onChange={(e) =>
+                      updateDraft({ matricInstitutionName: e.target.value })
+                    }
+                  />
 
                   <div className="grid gap-4 sm:grid-cols-2">
-                    <Select
-                      label="Current Class (9–12 only) *"
-                      value={draft.currentClass}
-                      onChange={(e) =>
-                        updateDraft({ currentClass: e.target.value as ClassLevel })
-                      }
-                      options={[
-                        { label: 'Class 9', value: 'Class 9' },
-                        { label: 'Class 10', value: 'Class 10' },
-                        { label: 'Class 11', value: 'Class 11' },
-                        { label: 'Class 12', value: 'Class 12' },
-                      ]}
-                    />
-                    <Input
-                      label="Institution Type"
-                      value={draft.institutionType}
-                      onChange={(e) =>
-                        updateDraft({ institutionType: e.target.value })
-                      }
-                    />
                     <Input
                       label="Academic Session *"
                       placeholder="2026–2027"
@@ -610,6 +513,7 @@ export function ApplyScholarshipPage() {
                       onChange={(e) => updateDraft({ board: e.target.value })}
                     />
                   </div>
+
                   <Input
                     label="Roll Number (if relevant)"
                     placeholder="e.g., 412890"
@@ -623,8 +527,8 @@ export function ApplyScholarshipPage() {
               {step === 3 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#14213D]">
-                      Step 3 — Academic Information
+                    <h2 className="text-lg font-extrabold text-[#102A43]">
+                      Step 3 — Academic Information &amp; Marks
                     </h2>
                     <p className="text-xs text-[#64748B]">
                       Percentage is calculated automatically from Total and Obtained
@@ -668,20 +572,22 @@ export function ApplyScholarshipPage() {
                     />
                   </div>
 
-                  {/* Auto-calculated Percentage Display */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#2F80ED]/25 bg-[#F5F9FF] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
                     <div>
                       <p className="text-xs font-semibold text-[#64748B]">
                         Auto-Calculated Percentage
                       </p>
-                      <p className="text-2xl font-extrabold text-[#2F80ED]">
+                      <p className="text-2xl font-extrabold text-[#1D4ED8]">
                         {livePercentage}%
                       </p>
                     </div>
                     {scholarship && (
                       <div className="text-right text-xs">
                         <p className="text-[#64748B]">
-                          Program Minimum: <strong>{scholarship.minPercentage}%</strong>
+                          Program Minimum:{' '}
+                          <strong className="text-[#102A43]">
+                            {scholarship.minPercentage}%
+                          </strong>
                         </p>
                         {draft.obtainedMarks && (
                           <Badge
@@ -715,11 +621,10 @@ export function ApplyScholarshipPage() {
                     />
                   </div>
 
-                  {/* Upload Marksheet */}
-                  <div className="rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-4">
+                  <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-bold text-[#14213D]">
+                        <p className="text-sm font-bold text-[#102A43]">
                           Upload Previous Marksheet (Demo)
                         </p>
                         <p className="text-xs text-[#64748B]">
@@ -744,7 +649,7 @@ export function ApplyScholarshipPage() {
                             Preview
                           </Button>
                         )}
-                        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#2F80ED] px-4 text-xs font-semibold text-white">
+                        <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#1D4ED8] px-4 text-xs font-semibold text-white">
                           <Upload className="h-3.5 w-3.5" />
                           <span>
                             {draft.marksheetFileName ? 'Replace' : 'Upload File'}
@@ -766,7 +671,7 @@ export function ApplyScholarshipPage() {
               {step === 4 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#14213D]">
+                    <h2 className="text-lg font-extrabold text-[#102A43]">
                       Step 4 — Support Information
                     </h2>
                     <p className="text-xs text-[#64748B]">
@@ -777,8 +682,7 @@ export function ApplyScholarshipPage() {
                   {!scholarship?.collectSupportInfo && (
                     <div className="rounded-2xl border border-[#16A34A]/30 bg-[#16A34A]/10 p-4 text-xs font-medium text-[#16A34A]">
                       Financial support details are optional for{' '}
-                      <strong>{scholarship?.title}</strong> (Merit-based). You may
-                      skip or add optional notes below.
+                      <strong>{scholarship?.title}</strong> (Merit-based).
                     </div>
                   )}
 
@@ -833,12 +737,11 @@ export function ApplyScholarshipPage() {
               {step === 5 && scholarship && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#14213D]">
+                    <h2 className="text-lg font-extrabold text-[#102A43]">
                       Step 5 — Documents Upload (Demo)
                     </h2>
                     <p className="text-xs text-[#64748B]">
                       Configured dynamically for <strong>{scholarship.title}</strong>.
-                      Only upload what is listed below.
                     </p>
                   </div>
 
@@ -850,7 +753,7 @@ export function ApplyScholarshipPage() {
                       return (
                         <div
                           key={req.id}
-                          className="rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-4"
+                          className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
@@ -869,7 +772,7 @@ export function ApplyScholarshipPage() {
                             </div>
                           </div>
 
-                          <p className="mt-2 text-sm font-bold text-[#14213D]">
+                          <p className="mt-2 text-sm font-bold text-[#102A43]">
                             {req.label}
                           </p>
                           {req.note && (
@@ -877,9 +780,9 @@ export function ApplyScholarshipPage() {
                           )}
 
                           {uploaded && (
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5EAF2] bg-white px-3 py-2 text-xs">
-                              <span className="flex items-center gap-2 font-medium text-[#14213D]">
-                                <FileText className="h-4 w-4 text-[#2F80ED]" />
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 text-xs">
+                              <span className="flex items-center gap-2 font-medium text-[#0F172A]">
+                                <FileText className="h-4 w-4 text-[#1D4ED8]" />
                                 {uploaded.fileName} ({uploaded.fileSize})
                               </span>
                               <div className="flex items-center gap-1.5">
@@ -892,7 +795,7 @@ export function ApplyScholarshipPage() {
                                       type: uploaded.fileType,
                                     })
                                   }
-                                  className="cursor-pointer rounded-lg px-2 py-1 font-semibold text-[#2F80ED] hover:bg-[#F5F9FF]"
+                                  className="cursor-pointer rounded-lg px-2 py-1 font-semibold text-[#1D4ED8] hover:bg-[#F8FAFC]"
                                 >
                                   Preview
                                 </button>
@@ -909,8 +812,8 @@ export function ApplyScholarshipPage() {
                           )}
 
                           <div className="mt-3">
-                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E5EAF2] bg-white px-4 text-xs font-semibold text-[#14213D] shadow-2xs transition hover:border-[#2F80ED]">
-                              <Upload className="h-3.5 w-3.5 text-[#2F80ED]" />
+                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#102A43] transition hover:border-[#1D4ED8]">
+                              <Upload className="h-3.5 w-3.5 text-[#1D4ED8]" />
                               <span>{uploaded ? 'Replace File' : 'Upload File'}</span>
                               <input
                                 type="file"
@@ -931,7 +834,7 @@ export function ApplyScholarshipPage() {
               {step === 6 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#14213D]">
+                    <h2 className="text-lg font-extrabold text-[#102A43]">
                       Step 6 — Review Application
                     </h2>
                     <p className="text-xs text-[#64748B]">
@@ -952,11 +855,11 @@ export function ApplyScholarshipPage() {
                         ],
                       },
                       {
-                        title: 'Institution & Class',
+                        title: 'Class & Matric History',
                         targetStep: 2,
                         lines: [
-                          `${draft.currentClass} · ${draft.schoolOrCollege}`,
-                          `${draft.board} · Session: ${draft.academicSession}`,
+                          `Current Class: ${draft.currentClass} · ${draft.board}`,
+                          `Matric Completed From: ${draft.matricInstitutionName}`,
                         ],
                       },
                       {
@@ -988,21 +891,21 @@ export function ApplyScholarshipPage() {
                     ].map((block) => (
                       <div
                         key={block.title}
-                        className="rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-4"
+                        className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4"
                       >
                         <div className="flex items-center justify-between">
-                          <h3 className="text-xs font-bold uppercase tracking-wider text-[#2F80ED]">
+                          <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                             {block.title}
                           </h3>
                           <button
                             type="button"
                             onClick={() => setStep(block.targetStep)}
-                            className="cursor-pointer text-xs font-semibold text-[#14213D] hover:text-[#2F80ED] hover:underline"
+                            className="cursor-pointer text-xs font-semibold text-[#102A43] hover:text-[#1D4ED8] hover:underline"
                           >
                             Edit
                           </button>
                         </div>
-                        <div className="mt-2 space-y-1 text-xs text-[#14213D]">
+                        <div className="mt-2 space-y-1 text-xs text-[#0F172A]">
                           {block.lines.map((l) => (
                             <p key={l}>{l}</p>
                           ))}
@@ -1011,17 +914,17 @@ export function ApplyScholarshipPage() {
                     ))}
                   </div>
 
-                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#2F80ED]/30 bg-[#F5F9FF] p-4 text-xs font-medium text-[#14213D]">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs font-medium text-[#102A43]">
                     <input
                       type="checkbox"
                       checked={draft.confirmedReview}
                       onChange={(e) =>
                         updateDraft({ confirmedReview: e.target.checked })
                       }
-                      className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#2F80ED]"
+                      className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#1D4ED8]"
                     />
                     <span>
-                      I confirm that I have reviewed my personal, academic, marks,
+                      I confirm that I have reviewed my personal, educational, marks,
                       and document information above before proceeding.
                     </span>
                   </label>
@@ -1032,7 +935,7 @@ export function ApplyScholarshipPage() {
               {step === 7 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#14213D]">
+                    <h2 className="text-lg font-extrabold text-[#102A43]">
                       Step 7 — Application Payment (Demo)
                     </h2>
                     <p className="text-xs text-[#64748B]">
@@ -1043,27 +946,26 @@ export function ApplyScholarshipPage() {
                   {!feeRequired ? (
                     <div className="space-y-3 rounded-2xl border border-[#16A34A]/35 bg-[#16A34A]/10 p-5 text-center">
                       <CheckCircle2 className="mx-auto h-9 w-9 text-[#16A34A]" />
-                      <h3 className="text-base font-extrabold text-[#14213D]">
+                      <h3 className="text-base font-extrabold text-[#102A43]">
                         No Payment Required
                       </h3>
-                      <p className="text-xs text-[#64748B]">
+                      <p className="text-xs text-[#334155]">
                         <strong>{scholarship?.title}</strong> does not require an
                         application fee. Click below to submit your demo application.
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      {/* Payment Summary */}
-                      <div className="rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF] p-4 space-y-2 text-sm">
-                        <div className="flex justify-between">
+                      <div className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-sm">
+                        <div className="flex justify-between gap-2">
                           <span className="text-[#64748B]">Scholarship</span>
-                          <span className="font-bold text-[#14213D] text-right">
+                          <span className="text-right font-bold text-[#102A43]">
                             {scholarship?.title}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-[#64748B]">Application Fee</span>
-                          <span className="font-extrabold text-[#2F80ED]">
+                          <span className="font-extrabold text-[#1D4ED8]">
                             PKR {feeAmount}
                           </span>
                         </div>
@@ -1073,7 +975,7 @@ export function ApplyScholarshipPage() {
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-[#FFC928]/60 bg-[#FFC928]/15 p-3.5 text-xs text-[#14213D]">
+                      <div className="rounded-xl border border-[#FFC928]/60 bg-[#FFC928]/15 p-3.5 text-xs text-[#102A43]">
                         {adminSettings.globalPaymentInstructions}
                       </div>
 
@@ -1090,17 +992,18 @@ export function ApplyScholarshipPage() {
                       />
 
                       {selectedPaymentMethodObj && (
-                        <div className="rounded-2xl border border-[#E5EAF2] bg-white p-4 text-xs space-y-1">
-                          <p className="font-bold text-[#14213D]">
-                            <CreditCard className="mr-1.5 inline h-4 w-4 text-[#2F80ED]" />
+                        <div className="space-y-1 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs">
+                          <p className="font-bold text-[#102A43]">
+                            <CreditCard className="mr-1.5 inline h-4 w-4 text-[#1D4ED8]" />
                             {selectedPaymentMethodObj.name} Instructions
                           </p>
-                          <p className="text-[#64748B]">
-                            Title: <strong>{selectedPaymentMethodObj.accountTitle}</strong>
+                          <p className="text-[#334155]">
+                            Title:{' '}
+                            <strong>{selectedPaymentMethodObj.accountTitle}</strong>
                           </p>
-                          <p className="text-[#64748B]">
+                          <p className="text-[#334155]">
                             Account / Number:{' '}
-                            <strong className="text-[#14213D]">
+                            <strong className="text-[#102A43]">
                               {selectedPaymentMethodObj.accountNumber}
                             </strong>
                           </p>
@@ -1119,10 +1022,10 @@ export function ApplyScholarshipPage() {
                         }
                       />
 
-                      <div className="rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-4">
+                      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div>
-                            <p className="text-sm font-bold text-[#14213D]">
+                            <p className="text-sm font-bold text-[#102A43]">
                               Upload Payment Proof *
                             </p>
                             <p className="text-xs text-[#64748B]">
@@ -1131,7 +1034,7 @@ export function ApplyScholarshipPage() {
                                 : 'Attach screenshot or receipt photo (Demo only)'}
                             </p>
                           </div>
-                          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#2F80ED] px-4 text-xs font-semibold text-white">
+                          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#1D4ED8] px-4 text-xs font-semibold text-white">
                             <Upload className="h-3.5 w-3.5" />
                             <span>
                               {draft.paymentProofName ? 'Replace' : 'Upload Proof'}
@@ -1164,31 +1067,38 @@ export function ApplyScholarshipPage() {
                   </div>
                   <div>
                     <Badge variant="yellow">Submission Confirmation (Demo Mode)</Badge>
-                    <h2 className="mt-3 text-2xl font-extrabold text-[#14213D]">
+                    <h2 className="mt-3 text-2xl font-extrabold text-[#102A43]">
                       Application Recorded Successfully
                     </h2>
-                    <p className="mt-1 text-xs text-[#64748B]">
+                    <p className="mt-1 text-xs text-[#334155]">
                       This is a frontend demonstration submission saved locally for
                       admin review testing.
                     </p>
                   </div>
 
-                  <div className="space-y-2.5 rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF] p-5 text-left text-sm">
+                  <div className="space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 text-left text-sm">
                     <div className="flex justify-between gap-2">
                       <span className="text-[#64748B]">Reference Number</span>
-                      <span className="font-mono font-extrabold text-[#2F80ED]">
+                      <span className="font-mono font-extrabold text-[#1D4ED8]">
                         {submittedRecord.referenceNumber}
                       </span>
                     </div>
                     <div className="flex justify-between gap-2">
                       <span className="text-[#64748B]">Applicant</span>
-                      <span className="font-bold text-[#14213D]">
-                        {submittedRecord.personal.fullName} ({submittedRecord.school.currentClass})
+                      <span className="font-bold text-[#102A43]">
+                        {submittedRecord.personal.fullName} (
+                        {submittedRecord.education.currentClass})
+                      </span>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <span className="text-[#64748B]">Matric Completed From</span>
+                      <span className="text-right font-bold text-[#102A43]">
+                        {submittedRecord.education.matricInstitutionName}
                       </span>
                     </div>
                     <div className="flex justify-between gap-2">
                       <span className="text-[#64748B]">Marks &amp; %</span>
-                      <span className="font-bold text-[#14213D]">
+                      <span className="font-bold text-[#102A43]">
                         {submittedRecord.academic.obtainedMarks}/
                         {submittedRecord.academic.totalMarks} (
                         {submittedRecord.academic.percentage}%)
@@ -1208,8 +1118,8 @@ export function ApplyScholarshipPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[#E5EAF2] bg-white p-4 text-left text-xs text-[#64748B] space-y-1">
-                    <p className="font-bold text-[#14213D]">Next Steps &amp; Support</p>
+                  <div className="space-y-1 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-left text-xs text-[#334155]">
+                    <p className="font-bold text-[#102A43]">Next Steps &amp; Support</p>
                     <p>
                       Save your reference number{' '}
                       <strong>{submittedRecord.referenceNumber}</strong>. You can
@@ -1242,9 +1152,8 @@ export function ApplyScholarshipPage() {
             </motion.div>
           </AnimatePresence>
 
-          {/* Desktop Action Footer */}
           {step < 8 && (
-            <div className="mt-8 hidden items-center justify-between border-t border-[#E5EAF2] pt-5 sm:flex">
+            <div className="mt-8 hidden items-center justify-between border-t border-[#E2E8F0] pt-5 sm:flex">
               <Button
                 variant="outline"
                 disabled={step === 1}
@@ -1274,9 +1183,8 @@ export function ApplyScholarshipPage() {
         </Card>
       </section>
 
-      {/* Mobile Sticky Bottom Action Bar */}
       {step < 8 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5EAF2] bg-white/95 p-3 backdrop-blur-md sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-[#FFFFFF]/95 p-3 backdrop-blur-md sm:hidden">
           <div className="mx-auto flex max-w-2xl items-center gap-3">
             <Button
               variant="outline"
@@ -1308,75 +1216,30 @@ export function ApplyScholarshipPage() {
         </div>
       )}
 
-      {/* Missing Institution Request Modal */}
-      <Modal
-        open={reqModalOpen}
-        onClose={() => setReqModalOpen(false)}
-        title="Request Missing School / College"
-        description="Submitted to Admin directory (Demo flow)."
-        size="sm"
-      >
-        <div className="space-y-4">
-          <Input
-            label="School / College Name"
-            placeholder="e.g., Govt. High School Kirri Khasor"
-            value={reqInstName}
-            onChange={(e) => setReqInstName(e.target.value)}
-          />
-          <Select
-            label="Institution Type"
-            value={reqInstType}
-            onChange={(e) => setReqInstType(e.target.value as InstitutionType)}
-            options={[
-              { label: 'Government School', value: 'Government School' },
-              { label: 'Private School', value: 'Private School' },
-              { label: 'Government College', value: 'Government College' },
-              { label: 'Private College', value: 'Private College' },
-              { label: 'Higher Secondary School', value: 'Higher Secondary School' },
-              { label: 'Technical / Commerce', value: 'Technical / Commerce' },
-            ]}
-          />
-          <Input
-            label="Area in D.I. Khan"
-            placeholder="e.g., Paharpur / Paroa / City"
-            value={reqInstArea}
-            onChange={(e) => setReqInstArea(e.target.value)}
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setReqModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleRequestInstitution}>Add &amp; Select</Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* File Preview Modal */}
       <Modal
         open={previewFile !== null}
         onClose={() => setPreviewFile(null)}
         title={previewFile?.name}
         size="md"
       >
-        {previewFile && (
-          previewFile.url ? (
+        {previewFile &&
+          (previewFile.url ? (
             <img
               src={previewFile.url}
               alt={previewFile.name}
               className="max-h-80 w-full rounded-xl object-contain"
             />
           ) : (
-            <div className="rounded-xl bg-[#F5F9FF] p-8 text-center">
-              <FileText className="mx-auto h-10 w-10 text-[#2F80ED]" />
-              <p className="mt-2 text-sm font-bold text-[#14213D]">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center">
+              <FileText className="mx-auto h-10 w-10 text-[#1D4ED8]" />
+              <p className="mt-2 text-sm font-bold text-[#102A43]">
                 {previewFile.name}
               </p>
               <p className="text-xs text-[#64748B]">
                 Demo file staged locally ({previewFile.type ?? 'Document'})
               </p>
             </div>
-          )
-        )}
+          ))}
       </Modal>
     </PublicLayout>
   );

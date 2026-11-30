@@ -11,7 +11,7 @@ const classCards: Array<{
 }> = [
   {
     level: 'Class 9',
-    subtitle: 'Matric Part I students in D.I. Khan schools',
+    subtitle: 'Matric Part I students in D.I. Khan',
     badge: '9th Grade',
   },
   {
@@ -21,12 +21,12 @@ const classCards: Array<{
   },
   {
     level: 'Class 11',
-    subtitle: '1st Year FSc, ICS, FA, I.Com & DAE students',
+    subtitle: '1st Year FSc, ICS, FA & Intermediate students',
     badge: '11th / 1st Year',
   },
   {
     level: 'Class 12',
-    subtitle: '2nd Year Intermediate college students',
+    subtitle: '2nd Year Intermediate students',
     badge: '12th / 2nd Year',
   },
 ];
@@ -35,7 +35,7 @@ export function EligibleClassesSection() {
   const navigate = useNavigate();
 
   return (
-    <section className="bg-white/80 py-20">
+    <section className="border-t border-[#E2E8F0] bg-[#FFFFFF] py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeader
           eyebrow="Eligible Classes"
@@ -55,24 +55,24 @@ export function EligibleClassesSection() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{ duration: 0.35, delay: idx * 0.06 }}
-              className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-[#E5EAF2] bg-white p-6 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-[#69B3F0] hover:shadow-[0_18px_36px_-14px_rgba(47,128,237,0.2)]"
+              className="group flex cursor-pointer flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 text-left shadow-[0_6px_20px_-8px_rgba(15,23,42,0.06)] transition-all duration-200 hover:-translate-y-1 hover:border-[#1D4ED8] hover:shadow-[0_14px_28px_-12px_rgba(29,78,216,0.16)]"
             >
               <div>
                 <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#2F80ED]/10 text-[#2F80ED] transition group-hover:bg-[#2F80ED] group-hover:text-white">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] text-[#1D4ED8] transition group-hover:bg-[#1D4ED8] group-hover:text-white">
                     <GraduationCap className="h-5 w-5" />
                   </span>
-                  <span className="rounded-full bg-[#FFC928]/25 px-2.5 py-0.5 text-[11px] font-bold text-[#9A6B00]">
+                  <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-bold text-[#102A43]">
                     {item.badge}
                   </span>
                 </div>
-                <h3 className="mt-5 text-xl font-extrabold text-[#14213D] group-hover:text-[#2F80ED]">
+                <h3 className="mt-5 text-xl font-extrabold text-[#102A43] group-hover:text-[#1D4ED8]">
                   {item.level}
                 </h3>
-                <p className="mt-1.5 text-sm text-[#64748B]">{item.subtitle}</p>
+                <p className="mt-1.5 text-sm text-[#334155]">{item.subtitle}</p>
               </div>
 
-              <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#2F80ED]">
+              <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#1D4ED8]">
                 <span>Start {item.level} Application</span>
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </span>

@@ -1,6 +1,5 @@
 import {
   ArrowRight,
-  Building2,
   ClipboardCheck,
   CreditCard,
   FileCheck2,
@@ -21,7 +20,6 @@ import { useAppStore } from '@/store/useAppStore';
 
 export function AdminOverviewPage() {
   const scholarships = useAppStore((s) => s.scholarships);
-  const institutions = useAppStore((s) => s.institutions);
   const applications = useAppStore((s) => s.submittedApplications);
 
   const pendingReviews = applications.filter(
@@ -45,17 +43,17 @@ export function AdminOverviewPage() {
   return (
     <AdminLayout
       title="Admin Overview"
-      subtitle="Manage D.I. Khan Class 9–12 applications, documents, payments, institutions, and scholarships."
+      subtitle="Manage Class 9–12 scholarship applications, documents, payments, and programs."
     >
       <div className="space-y-8">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             {
               label: 'Total Applications',
               value: applications.length,
               sub: `${pendingReviews} pending review`,
               icon: ClipboardCheck,
-              tone: 'bg-[#2F80ED]/10 text-[#2F80ED]',
+              tone: 'bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE]',
               to: '/admin/applications',
             },
             {
@@ -63,7 +61,7 @@ export function AdminOverviewPage() {
               value: applications.length,
               sub: 'Classes 9, 10, 11 & 12',
               icon: Users,
-              tone: 'bg-[#69B3F0]/20 text-[#1B6EC2]',
+              tone: 'bg-[#F8FAFC] text-[#102A43] border border-[#E2E8F0]',
               to: '/admin/students',
             },
             {
@@ -71,7 +69,7 @@ export function AdminOverviewPage() {
               value: pendingPayments,
               sub: 'Manual verification queue',
               icon: CreditCard,
-              tone: 'bg-[#FFC928]/25 text-[#9A6B00]',
+              tone: 'bg-[#FEF9C3] text-[#854D0E] border border-[#FDE047]',
               to: '/admin/payments',
             },
             {
@@ -79,23 +77,15 @@ export function AdminOverviewPage() {
               value: docsPending,
               sub: 'Marksheets, B-Forms & Income',
               icon: FileCheck2,
-              tone: 'bg-purple-100 text-purple-700',
+              tone: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
               to: '/admin/documents',
-            },
-            {
-              label: 'Schools & Colleges',
-              value: institutions.length,
-              sub: 'D.I. Khan Directory',
-              icon: Building2,
-              tone: 'bg-[#2F80ED]/10 text-[#2F80ED]',
-              to: '/admin/institutions',
             },
             {
               label: 'Scholarships',
               value: scholarships.length,
               sub: 'Configurable Class 9–12',
               icon: GraduationCap,
-              tone: 'bg-[#16A34A]/10 text-[#16A34A]',
+              tone: 'bg-emerald-50 text-[#15803D] border border-emerald-200',
               to: '/admin/scholarships',
             },
             {
@@ -103,7 +93,7 @@ export function AdminOverviewPage() {
               value: approvedCount,
               sub: 'Committee cleared',
               icon: ShieldCheck,
-              tone: 'bg-[#16A34A]/10 text-[#16A34A]',
+              tone: 'bg-emerald-50 text-[#15803D] border border-emerald-200',
               to: '/admin/applications',
             },
           ].map((stat) => {
@@ -113,10 +103,10 @@ export function AdminOverviewPage() {
                 <Card hoverable className="flex items-start justify-between">
                   <div>
                     <p className="text-xs font-medium text-[#64748B]">{stat.label}</p>
-                    <p className="mt-1.5 text-2xl font-extrabold text-[#14213D]">
+                    <p className="mt-1.5 text-2xl font-extrabold text-[#102A43]">
                       {stat.value}
                     </p>
-                    <p className="mt-1 text-xs font-semibold text-[#64748B]">
+                    <p className="mt-1 text-xs font-semibold text-[#334155]">
                       {stat.sub}
                     </p>
                   </div>
@@ -147,12 +137,12 @@ export function AdminOverviewPage() {
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Card>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#14213D]">
+              <h2 className="text-lg font-bold text-[#102A43]">
                 Latest Applications
               </h2>
               <Link
                 to="/admin/applications"
-                className="text-xs font-semibold text-[#2F80ED] hover:underline"
+                className="text-xs font-semibold text-[#1D4ED8] hover:underline"
               >
                 Open Review Queue →
               </Link>
@@ -161,14 +151,14 @@ export function AdminOverviewPage() {
               {applications.slice(0, 4).map((app) => (
                 <div
                   key={app.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-3.5 text-sm"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-sm"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-[#14213D]">
+                    <p className="truncate font-bold text-[#102A43]">
                       {app.personal.fullName} ({app.referenceNumber})
                     </p>
-                    <p className="truncate text-xs text-[#64748B]">
-                      {app.school.currentClass} · {app.academic.percentage}% · Payment:{' '}
+                    <p className="truncate text-xs text-[#334155]">
+                      {app.education.currentClass} · {app.academic.percentage}% · Payment:{' '}
                       {app.payment.status}
                     </p>
                   </div>
@@ -179,7 +169,7 @@ export function AdminOverviewPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-[#14213D]">Admin Queues</h2>
+            <h2 className="text-lg font-bold text-[#102A43]">Admin Queues</h2>
             <div className="mt-4 space-y-2.5">
               {[
                 { label: 'Review Applications', to: '/admin/applications' },
@@ -190,10 +180,10 @@ export function AdminOverviewPage() {
                 <Link
                   key={q.label}
                   to={q.to}
-                  className="flex items-center justify-between rounded-xl border border-[#E5EAF2] px-4 py-3 text-sm font-semibold text-[#14213D] transition hover:border-[#2F80ED] hover:bg-[#F5F9FF]"
+                  className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 text-sm font-semibold text-[#102A43] transition hover:border-[#1D4ED8] hover:bg-[#F8FAFC]"
                 >
                   <span>{q.label}</span>
-                  <ArrowRight className="h-4 w-4 text-[#2F80ED]" />
+                  <ArrowRight className="h-4 w-4 text-[#1D4ED8]" />
                 </Link>
               ))}
             </div>

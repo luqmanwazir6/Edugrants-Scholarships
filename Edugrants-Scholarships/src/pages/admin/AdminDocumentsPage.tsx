@@ -20,7 +20,7 @@ export function AdminDocumentsPage() {
       appId: app.id,
       refNum: app.referenceNumber,
       studentName: app.personal.fullName,
-      classLevel: app.school.currentClass,
+      classLevel: app.education.currentClass,
       doc,
     })),
   );
@@ -67,12 +67,12 @@ export function AdminDocumentsPage() {
               className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"
             >
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F5F9FF] text-[#2F80ED]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] text-[#1D4ED8]">
                   <FileCheck2 className="h-5 w-5" />
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-bold text-[#14213D]">{doc.fileName}</p>
+                    <p className="font-bold text-[#102A43]">{doc.fileName}</p>
                     <Badge
                       variant={
                         doc.status === 'Verified'

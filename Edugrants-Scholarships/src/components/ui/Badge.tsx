@@ -8,14 +8,14 @@ interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantMap: Record<BadgeVariant, string> = {
-  blue: 'bg-[#2F80ED]/10 text-[#2F80ED] border-[#2F80ED]/20',
-  sky: 'bg-[#69B3F0]/15 text-[#1B6EC2] border-[#69B3F0]/30',
-  yellow: 'bg-[#FFC928]/20 text-[#9A6B00] border-[#FFC928]/40',
-  navy: 'bg-[#14213D]/10 text-[#14213D] border-[#14213D]/15',
-  success: 'bg-[#16A34A]/10 text-[#16A34A] border-[#16A34A]/20',
-  neutral: 'bg-[#F5F9FF] text-[#64748B] border-[#E5EAF2]',
-  danger: 'bg-red-50 text-red-600 border-red-200',
-  purple: 'bg-purple-50 text-purple-700 border-purple-200',
+  blue: 'bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]',
+  sky: 'bg-[#F8FAFC] text-[#102A43] border-[#CBD5E1]',
+  yellow: 'bg-[#FEF9C3] text-[#854D0E] border-[#FDE047]',
+  navy: 'bg-[#F1F5F9] text-[#102A43] border-[#CBD5E1]',
+  success: 'bg-emerald-50 text-[#15803D] border-emerald-200',
+  neutral: 'bg-[#FFFFFF] text-[#334155] border-[#E2E8F0]',
+  danger: 'bg-red-50 text-red-700 border-red-200',
+  purple: 'bg-indigo-50 text-indigo-700 border-indigo-200',
 };
 
 export function Badge({ variant = 'blue', className, children, ...props }: BadgeProps) {

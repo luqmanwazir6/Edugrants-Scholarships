@@ -14,22 +14,22 @@ export function MonthlyBarChart({ title, subtitle, data }: BarChartCardProps) {
     <Card>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-bold text-[#14213D]">{title}</h2>
+          <h2 className="text-lg font-bold text-[#102A43]">{title}</h2>
           <p className="text-xs text-[#64748B]">{subtitle}</p>
         </div>
-        <div className="flex items-center gap-4 text-xs font-medium text-[#64748B]">
+        <div className="flex items-center gap-4 text-xs font-medium text-[#334155]">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#2F80ED]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#1D4ED8]" />
             Applications
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#FFC928]" />
-            Saved Grants
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0F172A]" />
+            Approved Grants
           </span>
         </div>
       </div>
 
-      <div className="flex h-56 items-end justify-between gap-3 border-b border-[#E5EAF2] pb-2">
+      <div className="flex h-56 items-end justify-between gap-3 border-b border-[#E2E8F0] pb-2">
         {data.map((item) => {
           const primaryHeight = Math.round((item.value / maxValue) * 100);
           const secondaryHeight = Math.round(
@@ -43,13 +43,13 @@ export function MonthlyBarChart({ title, subtitle, data }: BarChartCardProps) {
               <div className="flex h-full w-full items-end justify-center gap-1.5">
                 <div
                   title={`${item.label} Applications: ${item.value}`}
-                  className="w-4 rounded-t-lg bg-gradient-to-t from-[#2F80ED] to-[#69B3F0] transition-all duration-300 sm:w-6"
+                  className="w-4 rounded-t-lg bg-[#1D4ED8] transition-all duration-300 sm:w-6"
                   style={{ height: `${Math.max(primaryHeight, 8)}%` }}
                 />
                 {item.secondaryValue !== undefined && (
                   <div
-                    title={`${item.label} Saved: ${item.secondaryValue}`}
-                    className="w-3 rounded-t-lg bg-[#FFC928] transition-all duration-300 sm:w-4"
+                    title={`${item.label} Approved: ${item.secondaryValue}`}
+                    className="w-3 rounded-t-lg bg-[#102A43] transition-all duration-300 sm:w-4"
                     style={{ height: `${Math.max(secondaryHeight, 6)}%` }}
                   />
                 )}
@@ -74,21 +74,21 @@ export function BreakdownBars({
   subtitle: string;
   data: AdminReportMetric[];
 }) {
-  const colors = ['bg-[#2F80ED]', 'bg-[#16A34A]', 'bg-[#FFC928]', 'bg-[#69B3F0]'];
+  const colors = ['bg-[#1D4ED8]', 'bg-[#102A43]', 'bg-[#16A34A]', 'bg-[#64748B]'];
 
   return (
     <Card>
-      <h2 className="text-lg font-bold text-[#14213D]">{title}</h2>
+      <h2 className="text-lg font-bold text-[#102A43]">{title}</h2>
       <p className="mt-0.5 text-xs text-[#64748B]">{subtitle}</p>
 
       <div className="mt-6 space-y-4">
         {data.map((item, idx) => (
           <div key={item.label} className="space-y-1.5">
             <div className="flex items-center justify-between text-xs font-semibold">
-              <span className="text-[#14213D]">{item.label}</span>
-              <span className="text-[#64748B]">{item.value}%</span>
+              <span className="text-[#102A43]">{item.label}</span>
+              <span className="text-[#334155]">{item.value}%</span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F5F9FF]">
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
               <div
                 className={`h-full rounded-full ${colors[idx % colors.length]}`}
                 style={{ width: `${item.value}%` }}

@@ -29,15 +29,15 @@ export function SectionHeader({
       )}
     >
       {eyebrow && (
-        <span className="inline-flex items-center rounded-full border border-[#2F80ED]/20 bg-[#2F80ED]/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#2F80ED]">
+        <span className="inline-flex items-center rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8]">
           {eyebrow}
         </span>
       )}
-      <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#14213D] sm:text-4xl">
+      <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-[#102A43] sm:text-4xl">
         {title}
       </h2>
       {subtitle && (
-        <p className="mt-3 text-base leading-relaxed text-[#64748B] sm:text-lg">
+        <p className="mt-3 text-base leading-relaxed text-[#334155] sm:text-lg">
           {subtitle}
         </p>
       )}

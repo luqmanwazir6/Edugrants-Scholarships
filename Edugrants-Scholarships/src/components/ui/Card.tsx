@@ -23,9 +23,9 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[#E5EAF2] bg-white shadow-[0_10px_30px_-14px_rgba(20,33,61,0.08)]',
+        'rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] shadow-[0_6px_20px_-8px_rgba(15,23,42,0.06)]',
         hoverable &&
-          'transition-all duration-300 hover:-translate-y-1 hover:border-[#69B3F0]/60 hover:shadow-[0_18px_40px_-14px_rgba(47,128,237,0.18)]',
+          'transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1D4ED8]/40 hover:shadow-[0_12px_28px_-10px_rgba(29,78,216,0.12)]',
         padMap[padding],
         className,
       )}

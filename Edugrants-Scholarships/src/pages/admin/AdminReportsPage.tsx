@@ -1,4 +1,4 @@
-import { Building2, Download, TrendingUp } from 'lucide-react';
+import { ClipboardCheck, Download, TrendingUp } from 'lucide-react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -15,9 +15,9 @@ export function AdminReportsPage() {
   const applications = useAppStore((s) => s.submittedApplications);
   const pushToast = useAppStore((s) => s.pushToast);
 
-  const byInstitution = Object.entries(
+  const byApplicationStatus = Object.entries(
     applications.reduce<Record<string, number>>((acc, a) => {
-      acc[a.school.schoolOrCollege] = (acc[a.school.schoolOrCollege] ?? 0) + 1;
+      acc[a.status] = (acc[a.status] ?? 0) + 1;
       return acc;
     }, {}),
   );
@@ -30,11 +30,11 @@ export function AdminReportsPage() {
   );
 
   const handleExportCsv = () => {
-    const header = 'Ref,Student,Class,Institution,Marks%,AppStatus,PaymentStatus\n';
+    const header = 'Ref,Student,Class,MatricInstitution,Marks%,AppStatus,PaymentStatus\n';
     const rows = applications
       .map(
         (a) =>
-          `"${a.referenceNumber}","${a.personal.fullName}","${a.school.currentClass}","${a.school.schoolOrCollege}",${a.academic.percentage},"${a.status}","${a.payment.status}"`,
+          `"${a.referenceNumber}","${a.personal.fullName}","${a.education.currentClass}","${a.education.matricInstitutionName}",${a.academic.percentage},"${a.status}","${a.payment.status}"`,
       )
       .join('\n');
     const blob = new Blob([header + rows], { type: 'text/csv;charset=utf-8;' });
@@ -54,13 +54,13 @@ export function AdminReportsPage() {
   return (
     <AdminLayout
       title="Reports & Analytics"
-      subtitle="Applications by class, institution, marks performance, and payment statuses (Demo)."
+      subtitle="Applications by class, status, marks performance, and payment statuses (Demo)."
     >
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#14213D]">
-            <TrendingUp className="h-5 w-5 text-[#2F80ED]" />
-            <span>Dera Ismail Khan Classes 9–12 Summary ({scholarships.length} programs)</span>
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#102A43]">
+            <TrendingUp className="h-5 w-5 text-[#1D4ED8]" />
+            <span>Classes 9–12 Summary ({scholarships.length} programs)</span>
           </div>
           <Button
             size="sm"
@@ -86,17 +86,17 @@ export function AdminReportsPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
-            <h2 className="flex items-center gap-2 text-lg font-bold text-[#14213D]">
-              <Building2 className="h-5 w-5 text-[#2F80ED]" />
-              Applications by Institution
+            <h2 className="flex items-center gap-2 text-lg font-bold text-[#102A43]">
+              <ClipboardCheck className="h-5 w-5 text-[#1D4ED8]" />
+              Applications by Status
             </h2>
             <div className="mt-4 space-y-2.5">
-              {byInstitution.map(([inst, count]) => (
+              {byApplicationStatus.map(([status, count]) => (
                 <div
-                  key={inst}
-                  className="flex items-center justify-between rounded-xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-3.5 text-sm"
+                  key={status}
+                  className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-sm"
                 >
-                  <span className="font-semibold text-[#14213D]">{inst}</span>
+                  <span className="font-semibold text-[#102A43]">{status}</span>
                   <Badge variant="sky">{count} application(s)</Badge>
                 </div>
               ))}
@@ -104,16 +104,16 @@ export function AdminReportsPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-[#14213D]">
+            <h2 className="text-lg font-bold text-[#102A43]">
               Payments Breakdown
             </h2>
             <div className="mt-4 space-y-2.5">
               {byPaymentStatus.map(([status, count]) => (
                 <div
                   key={status}
-                  className="flex items-center justify-between rounded-xl border border-[#E5EAF2] bg-white p-3.5 text-sm"
+                  className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-sm"
                 >
-                  <span className="font-bold text-[#14213D]">{status}</span>
+                  <span className="font-bold text-[#102A43]">{status}</span>
                   <Badge variant="blue">{count} record(s)</Badge>
                 </div>
               ))}

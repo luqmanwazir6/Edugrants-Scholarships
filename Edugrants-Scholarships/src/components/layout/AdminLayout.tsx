@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   BarChart3,
-  Building2,
   ClipboardCheck,
   CreditCard,
   FileCheck2,
@@ -32,7 +31,6 @@ const adminNav = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
   { label: 'Applications', to: '/admin/applications', icon: ClipboardCheck, end: false },
   { label: 'Students', to: '/admin/students', icon: Users, end: false },
-  { label: 'Schools & Colleges', to: '/admin/institutions', icon: Building2, end: false },
   { label: 'Scholarships', to: '/admin/scholarships', icon: GraduationCap, end: false },
   { label: 'Documents', to: '/admin/documents', icon: FileCheck2, end: false },
   { label: 'Payments', to: '/admin/payments', icon: CreditCard, end: false },
@@ -68,8 +66,8 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
               cn(
                 'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all',
                 isActive
-                  ? 'bg-[#2F80ED] text-white shadow-md'
-                  : 'text-slate-300 hover:bg-white/10 hover:text-white',
+                  ? 'bg-[#1D4ED8] text-white shadow-xs'
+                  : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#102A43]',
               )
             }
           >
@@ -87,24 +85,25 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F9FF]">
+    <div className="min-h-screen bg-[#FFFFFF] text-[#0F172A]">
       <div className="mx-auto flex max-w-[1440px]">
-        <aside className="sticky top-0 hidden h-screen w-68 shrink-0 flex-col justify-between overflow-y-auto bg-[#14213D] p-5 text-white lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-68 shrink-0 flex-col justify-between overflow-y-auto border-r border-[#E2E8F0] bg-[#FFFFFF] p-5 lg:flex">
           <div className="space-y-6">
-            <div className="space-y-2">
-              <BrandLogo to="/admin" light />
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#FFC928]">
+            <div className="space-y-2.5 border-b border-[#E2E8F0] pb-4">
+              <BrandLogo to="/admin" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D4ED8]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Admin Dashboard
               </span>
             </div>
+
             {renderLinks()}
           </div>
 
-          <div className="space-y-2 border-t border-white/10 pt-4">
+          <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
             <Link
               to="/"
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] transition hover:bg-[#F8FAFC] hover:text-[#102A43]"
             >
               <Home className="h-4 w-4" />
               <span>Public Website</span>
@@ -112,7 +111,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-red-500/20 hover:text-white"
+              className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] transition hover:bg-red-50 hover:text-red-700"
             >
               <LogOut className="h-4 w-4" />
               <span>Sign Out</span>
@@ -120,19 +119,19 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex min-h-18 items-center justify-between gap-4 border-b border-[#E5EAF2] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-8">
+        <div className="flex min-w-0 flex-1 flex-col bg-[#FFFFFF]">
+          <header className="sticky top-0 z-30 flex min-h-18 items-center justify-between gap-4 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 px-4 py-3 backdrop-blur-md sm:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open admin menu"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E5EAF2] text-[#14213D] lg:hidden"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] text-[#102A43] lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="text-base font-extrabold leading-tight text-[#14213D] sm:text-xl">
+                <h1 className="text-base font-extrabold leading-tight text-[#102A43] sm:text-xl">
                   {title}
                 </h1>
                 {subtitle && (
@@ -142,11 +141,11 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
             </div>
 
             <div className="flex items-center gap-2.5">
-              <Badge variant="yellow">Admin Demo</Badge>
+              <Badge variant="blue">Admin Demo</Badge>
             </div>
           </header>
 
-          <main className="flex-1 p-4 sm:p-8">{children}</main>
+          <main className="flex-1 bg-[#FFFFFF] p-4 sm:p-8">{children}</main>
         </div>
       </div>
 
@@ -158,34 +157,34 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 bg-[#14213D]/55 backdrop-blur-xs"
+              className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-xs"
             />
             <motion.aside
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-              className="fixed inset-y-0 left-0 z-10 flex w-72 flex-col justify-between overflow-y-auto bg-[#14213D] p-5 text-white shadow-2xl"
+              className="fixed inset-y-0 left-0 z-10 flex w-72 flex-col justify-between overflow-y-auto border-r border-[#E2E8F0] bg-[#FFFFFF] p-5 shadow-2xl"
             >
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <BrandLogo to="/admin" light />
+                <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+                  <BrandLogo to="/admin" />
                   <button
                     type="button"
                     onClick={() => setMobileOpen(false)}
                     aria-label="Close admin menu"
-                    className="rounded-lg p-1.5 text-slate-300"
+                    className="rounded-lg p-1.5 text-[#334155] hover:bg-[#F8FAFC]"
                   >
                     <X className="h-5 w-5" />
                   </button>
                 </div>
                 {renderLinks(() => setMobileOpen(false))}
               </div>
-              <div className="space-y-2 border-t border-white/10 pt-4">
+              <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
                 <Link
                   to="/"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC] hover:text-[#102A43]"
                 >
                   <Home className="h-4 w-4" />
                   <span>Public Website</span>
@@ -193,7 +192,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-slate-300"
+                  className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] hover:bg-red-50 hover:text-red-700"
                 >
                   <LogOut className="h-4 w-4" />
                   <span>Sign Out</span>

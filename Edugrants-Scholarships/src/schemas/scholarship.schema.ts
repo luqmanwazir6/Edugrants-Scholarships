@@ -11,7 +11,6 @@ export const scholarshipFormSchema = z.object({
     'Student support',
   ]),
   status: z.enum(['Open', 'Closing Soon', 'Draft', 'Closed']),
-  institutionScope: z.string().trim().min(3, 'Institution eligibility scope required'),
   classLevels: z
     .array(z.enum(['Class 9', 'Class 10', 'Class 11', 'Class 12']))
     .min(1, 'Select at least one class (9–12)'),
@@ -27,27 +26,3 @@ export const scholarshipFormSchema = z.object({
 });
 
 export type ScholarshipFormValues = z.infer<typeof scholarshipFormSchema>;
-
-export const institutionFormSchema = z.object({
-  name: z.string().trim().min(3, 'Institution name is required'),
-  shortCode: z.string().trim().min(2, 'Short code is required').max(10),
-  type: z.enum([
-    'Government School',
-    'Private School',
-    'Government College',
-    'Private College',
-    'Higher Secondary School',
-    'Technical / Commerce',
-  ]),
-  category: z.enum(['Boys', 'Girls', 'Co-Education', 'Separate Campuses']),
-  area: z.string().trim().min(3, 'Location / area in D.I. Khan is required'),
-  tehsil: z.enum(['D.I. Khan City', 'Paharpur', 'Paroa', 'Kulachi', 'Daraban']),
-  classesOffered: z
-    .array(z.enum(['Class 9', 'Class 10', 'Class 11', 'Class 12']))
-    .min(1, 'Select at least one offered class'),
-  contactInfo: z.string().trim().min(3, 'Contact info or placeholder required'),
-  verifiedEntry: z.boolean(),
-  isDemoEntry: z.boolean(),
-});
-
-export type InstitutionFormValues = z.infer<typeof institutionFormSchema>;

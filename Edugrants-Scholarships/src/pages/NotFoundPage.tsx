@@ -7,13 +7,13 @@ export function NotFoundPage() {
   return (
     <PublicLayout>
       <div className="mx-auto flex max-w-2xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
-        <span className="rounded-full bg-[#2F80ED]/10 px-4 py-1.5 text-xs font-bold text-[#2F80ED]">
+        <span className="rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-1.5 text-xs font-bold text-[#1D4ED8]">
           404 · Page Not Found
         </span>
-        <h1 className="mt-4 text-3xl font-extrabold text-[#14213D] sm:text-4xl">
+        <h1 className="mt-4 text-3xl font-extrabold text-[#102A43] sm:text-4xl">
           We couldn&apos;t find that page
         </h1>
-        <p className="mt-2 text-sm text-[#64748B] sm:text-base">
+        <p className="mt-2 text-sm text-[#334155] sm:text-base">
           The page you&apos;re looking for may have moved. Head back home or explore
           verified scholarships.
         </p>

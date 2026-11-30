@@ -39,10 +39,10 @@ export function AdminLoginPage() {
   return (
     <AuthLayout
       title="Admin Console Sign In"
-      subtitle="Protected administration portal for D.I. Khan scholarship management."
+      subtitle="Protected administration portal for Scholar Motive scholarship management."
     >
-      <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#69B3F0]/40 bg-[#F5F9FF] p-3 text-xs text-[#64748B]">
-        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2F80ED]" />
+      <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3 text-xs text-[#102A43]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8]" />
         <span>
           Frontend demo gate — real role-based authentication will be enforced by
           the backend API. Pre-filled demo credentials let you enter immediately.

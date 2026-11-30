@@ -17,7 +17,7 @@ export const scholarshipService = {
     const search = params.search?.trim().toLowerCase() ?? '';
     const filtered = all.filter((item) => {
       if (search) {
-        const hay = `${item.title} ${item.scholarshipType} ${item.institutionScope}`.toLowerCase();
+        const hay = `${item.title} ${item.scholarshipType}`.toLowerCase();
         if (!hay.includes(search)) return false;
       }
       if (

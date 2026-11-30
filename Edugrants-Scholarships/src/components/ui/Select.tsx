@@ -21,7 +21,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         {label && (
           <label
             htmlFor={selectId}
-            className="block text-sm font-medium text-[#14213D]"
+            className="block text-sm font-medium text-[#102A43]"
           >
             {label}
           </label>
@@ -31,11 +31,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             id={selectId}
             className={cn(
-              'h-11 w-full appearance-none rounded-xl border bg-white pl-3.5 pr-10 text-sm text-[#14213D]',
+              'h-11 w-full appearance-none [-webkit-appearance:none] [-moz-appearance:none] truncate rounded-xl border bg-[#FFFFFF] pl-3.5 pr-10 text-sm text-[#0F172A]',
               'transition-all duration-150 focus:outline-none focus:ring-4',
               error
                 ? 'border-red-400 focus:border-red-500 focus:ring-red-500/15'
-                : 'border-[#E5EAF2] hover:border-[#CBD5E1] focus:border-[#2F80ED] focus:ring-[#2F80ED]/15',
+                : 'border-[#E2E8F0] hover:border-[#CBD5E1] focus:border-[#1D4ED8] focus:ring-[#1D4ED8]/15',
               className,
             )}
             {...props}

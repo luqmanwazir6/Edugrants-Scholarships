@@ -57,7 +57,7 @@ export function AdminPaymentsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search ref #, student, TID, or method..."
-                className="h-11 w-full rounded-xl border border-[#E5EAF2] bg-white pl-10 pr-4 text-sm text-[#14213D]"
+                className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
               />
             </div>
             <div className="w-52">
@@ -91,7 +91,7 @@ export function AdminPaymentsPage() {
         <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="border-b border-[#E5EAF2] bg-[#F5F9FF] text-xs font-bold uppercase text-[#64748B]">
+              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold uppercase text-[#64748B]">
                 <tr>
                   <th className="px-6 py-3.5">Application &amp; Student</th>
                   <th className="px-4 py-3.5">Fee Amount</th>
@@ -101,24 +101,24 @@ export function AdminPaymentsPage() {
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5EAF2]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filtered.map((app) => (
-                  <tr key={app.id} className="hover:bg-[#F5F9FF]/50">
+                  <tr key={app.id} className="hover:bg-[#F8FAFC]">
                     <td className="px-6 py-4">
-                      <p className="font-mono text-xs font-bold text-[#2F80ED]">
+                      <p className="font-mono text-xs font-bold text-[#1D4ED8]">
                         {app.referenceNumber}
                       </p>
-                      <p className="font-bold text-[#14213D]">
+                      <p className="font-bold text-[#102A43]">
                         {app.personal.fullName}
                       </p>
                     </td>
-                    <td className="px-4 py-4 font-bold text-[#14213D]">
+                    <td className="px-4 py-4 font-bold text-[#102A43]">
                       {app.payment.required
                         ? `PKR ${app.payment.amountPkr}`
                         : 'No Fee'}
                     </td>
                     <td className="px-4 py-4 text-xs">
-                      <p className="font-semibold text-[#14213D]">
+                      <p className="font-semibold text-[#102A43]">
                         {app.payment.method}
                       </p>
                       <p className="font-mono text-[#64748B]">
@@ -133,7 +133,7 @@ export function AdminPaymentsPage() {
                             setInspectApp(app);
                             setRejectReason('');
                           }}
-                          className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#2F80ED] hover:underline"
+                          className="inline-flex cursor-pointer items-center gap-1 font-semibold text-[#1D4ED8] hover:underline"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           <span>View Proof</span>
@@ -185,7 +185,7 @@ export function AdminPaymentsPage() {
       >
         {inspectApp && (
           <div className="space-y-4">
-            <div className="rounded-xl bg-[#F5F9FF] p-4 text-xs space-y-1.5">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs text-[#0F172A] space-y-1.5">
               <p>
                 <strong>Amount:</strong> PKR {inspectApp.payment.amountPkr}
               </p>
@@ -203,11 +203,11 @@ export function AdminPaymentsPage() {
               <img
                 src={inspectApp.payment.proofPreviewUrl}
                 alt="Payment proof"
-                className="max-h-64 w-full rounded-xl border border-[#E5EAF2] object-contain"
+                className="max-h-64 w-full rounded-xl border border-[#E2E8F0] object-contain"
               />
             ) : (
-              <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F5F9FF] p-6 text-center text-xs text-[#64748B]">
-                <CreditCard className="mx-auto mb-2 h-8 w-8 text-[#2F80ED]" />
+              <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#FFFFFF] p-6 text-center text-xs text-[#64748B]">
+                <CreditCard className="mx-auto mb-2 h-8 w-8 text-[#1D4ED8]" />
                 {inspectApp.payment.proofFileName
                   ? `Demo Receipt Placeholder: ${inspectApp.payment.proofFileName}`
                   : 'No payment receipt file uploaded'}

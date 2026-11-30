@@ -54,7 +54,7 @@ export function Modal({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             onClick={onClose}
-            className="fixed inset-0 bg-[#14213D]/45 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#0F172A]/45 backdrop-blur-xs"
           />
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
@@ -62,25 +62,25 @@ export function Modal({
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className={cn(
-              'relative z-10 w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E5EAF2] bg-white p-6 shadow-2xl',
+              'relative z-10 w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-xl',
               sizeClasses[size],
             )}
           >
             {(title || description) && (
-              <div className="mb-5 flex items-start justify-between gap-4 border-b border-[#E5EAF2] pb-4">
+              <div className="mb-5 flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
                 <div>
                   {title && (
-                    <h3 className="text-lg font-bold text-[#14213D]">{title}</h3>
+                    <h3 className="text-lg font-bold text-[#102A43]">{title}</h3>
                   )}
                   {description && (
-                    <p className="mt-1 text-sm text-[#64748B]">{description}</p>
+                    <p className="mt-1 text-sm text-[#334155]">{description}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={onClose}
                   aria-label="Close modal"
-                  className="rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F5F9FF] hover:text-[#14213D]"
+                  className="rounded-lg p-1.5 text-[#64748B] transition-colors hover:bg-[#F8FAFC] hover:text-[#102A43]"
                 >
                   <X className="h-5 w-5" />
                 </button>

@@ -59,7 +59,6 @@ export function ScholarshipFormModal({
       title: '',
       scholarshipType: 'Merit-based',
       status: 'Open',
-      institutionScope: 'All D.I. Khan Schools & Colleges',
       classLevels: ['Class 11', 'Class 12'],
       awardAmount: 'PKR 3,500/month (Demo)',
       minPercentage: 75,
@@ -80,7 +79,6 @@ export function ScholarshipFormModal({
         title: editingScholarship.title,
         scholarshipType: editingScholarship.scholarshipType,
         status: editingScholarship.status,
-        institutionScope: editingScholarship.institutionScope,
         classLevels: editingScholarship.classLevels,
         awardAmount: editingScholarship.awardAmount,
         minPercentage: editingScholarship.minPercentage,
@@ -98,7 +96,6 @@ export function ScholarshipFormModal({
         title: '',
         scholarshipType: 'Merit-based',
         status: 'Open',
-        institutionScope: 'All D.I. Khan Schools & Colleges',
         classLevels: ['Class 9', 'Class 10'],
         awardAmount: 'PKR 20,000 Annual Grant (Demo)',
         minPercentage: 75,
@@ -220,11 +217,6 @@ export function ScholarshipFormModal({
             {...register('status')}
           />
           <Input
-            label="Institution Eligibility Scope"
-            error={errors.institutionScope?.message}
-            {...register('institutionScope')}
-          />
-          <Input
             label="Scholarship Support / Benefit"
             error={errors.awardAmount?.message}
             {...register('awardAmount')}
@@ -249,14 +241,14 @@ export function ScholarshipFormModal({
         </div>
 
         <div>
-          <p className="mb-2 text-sm font-medium text-[#14213D]">
+          <p className="mb-2 text-sm font-medium text-[#102A43]">
             Eligible Classes (9–12)
           </p>
           <div className="flex flex-wrap gap-3">
             {ALL_CLASSES.map((cls) => (
               <label
                 key={cls}
-                className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#E5EAF2] px-3 py-1.5 text-sm"
+                className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-sm text-[#0F172A]"
               >
                 <input
                   type="checkbox"
@@ -272,12 +264,12 @@ export function ScholarshipFormModal({
           )}
         </div>
 
-        <div className="grid gap-4 rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-4 sm:grid-cols-2">
-          <label className="flex items-center gap-2.5 text-sm font-medium text-[#14213D]">
+        <div className="grid gap-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 sm:grid-cols-2">
+          <label className="flex items-center gap-2.5 text-sm font-medium text-[#102A43]">
             <input type="checkbox" {...register('collectSupportInfo')} />
             <span>Require Financial Support Info (Step 4)</span>
           </label>
-          <label className="flex items-center gap-2.5 text-sm font-medium text-[#14213D]">
+          <label className="flex items-center gap-2.5 text-sm font-medium text-[#102A43]">
             <input type="checkbox" {...register('paymentRequired')} />
             <span>Require Application Fee (Step 7)</span>
           </label>
@@ -296,8 +288,8 @@ export function ScholarshipFormModal({
           />
         </div>
 
-        <div className="space-y-3 rounded-2xl border border-[#E5EAF2] bg-[#F5F9FF]/60 p-4">
-          <p className="text-sm font-bold text-[#14213D]">
+        <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+          <p className="text-sm font-bold text-[#102A43]">
             Required &amp; Optional Documents ({docList.length})
           </p>
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_auto] sm:items-end">
@@ -337,10 +329,10 @@ export function ScholarshipFormModal({
             {docList.map((doc) => (
               <div
                 key={doc.id}
-                className="flex items-center justify-between rounded-xl border border-[#E5EAF2] bg-white px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 text-xs text-[#0F172A]"
               >
                 <span>
-                  <strong className="text-[#2F80ED]">[{doc.requirement}]</strong>{' '}
+                  <strong className="text-[#1D4ED8]">[{doc.requirement}]</strong>{' '}
                   {doc.label} ({doc.category})
                 </span>
                 <button
@@ -358,12 +350,12 @@ export function ScholarshipFormModal({
         </div>
 
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-[#14213D]">
+          <label className="mb-1.5 block text-sm font-medium text-[#102A43]">
             Description
           </label>
           <textarea
             rows={2}
-            className="w-full rounded-xl border border-[#E5EAF2] px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3.5 py-2 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
             {...register('description')}
           />
           {errors.description && (
@@ -371,7 +363,7 @@ export function ScholarshipFormModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-3 border-t border-[#E5EAF2] pt-4">
+        <div className="flex justify-end gap-3 border-t border-[#E2E8F0] pt-4">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancel
           </Button>

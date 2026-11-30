@@ -5,7 +5,7 @@ import { HowItWorksSection } from '@/features/home/HowItWorksSection';
 
 export function HomePage() {
   return (
-    <PublicLayout transparentHeader>
+    <PublicLayout>
       <HeroSection />
       <HowItWorksSection />
       <EligibleClassesSection />

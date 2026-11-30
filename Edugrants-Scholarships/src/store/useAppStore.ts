@@ -4,7 +4,6 @@ import {
   INITIAL_ADMIN_SETTINGS,
   INITIAL_SUBMITTED_APPLICATIONS,
 } from '@/data/admin';
-import { DI_KHAN_INSTITUTIONS } from '@/data/institutions';
 import { INITIAL_SCHOLARSHIPS } from '@/data/scholarships';
 import type {
   AdminPlatformSettings,
@@ -17,12 +16,7 @@ import type {
   PaymentStatus,
   SubmittedApplication,
 } from '@/types/application';
-import type {
-  InstitutionInfo,
-  InstitutionRequest,
-  InstitutionType,
-  Scholarship,
-} from '@/types/scholarship';
+import type { Scholarship } from '@/types/scholarship';
 import { calculatePercentage } from '@/utils/marks';
 
 export interface ToastMessage {
@@ -43,8 +37,7 @@ const createInitialDraft = (scholarshipId = INITIAL_SCHOLARSHIPS[0]?.id ?? ''): 
   area: 'D.I. Khan City',
   guardianName: '',
   guardianPhone: '',
-  schoolOrCollege: '',
-  institutionType: 'Government College',
+  matricInstitutionName: '',
   currentClass: 'Class 11',
   academicSession: '2026–2027',
   board: 'BISE Dera Ismail Khan',
@@ -71,8 +64,6 @@ const createInitialDraft = (scholarshipId = INITIAL_SCHOLARSHIPS[0]?.id ?? ''): 
 
 interface AppState {
   scholarships: Scholarship[];
-  institutions: InstitutionInfo[];
-  institutionRequests: InstitutionRequest[];
   submittedApplications: SubmittedApplication[];
   applicationDraft: ApplicationDraft;
   adminSettings: AdminPlatformSettings;
@@ -80,32 +71,14 @@ interface AppState {
   contactInquiries: ContactInquiry[];
   toasts: ToastMessage[];
 
-  // Student Application Wizard Actions
   updateDraft: (patch: Partial<ApplicationDraft>) => void;
   resetDraft: (scholarshipId?: string) => void;
   submitApplication: () => SubmittedApplication;
 
-  // Institutions Actions
-  addInstitution: (inst: InstitutionInfo) => void;
-  updateInstitution: (id: string, patch: Partial<InstitutionInfo>) => void;
-  deleteInstitution: (id: string) => void;
-  requestInstitution: (payload: {
-    institutionName: string;
-    type: InstitutionType;
-    area: string;
-    requestedBy?: string;
-  }) => void;
-  resolveInstitutionRequest: (
-    requestId: string,
-    status: 'Approved' | 'Declined',
-  ) => void;
-
-  // Admin Scholarships Actions
   addScholarship: (scholarship: Scholarship) => void;
   updateScholarship: (id: string, patch: Partial<Scholarship>) => void;
   deleteScholarship: (id: string) => void;
 
-  // Admin Applications, Documents & Payments Actions
   updateApplicationReview: (
     appId: string,
     patch: {
@@ -127,14 +100,10 @@ interface AppState {
     rejectionReason?: string,
   ) => void;
 
-  // Admin Settings & Auth
   updateAdminSettings: (patch: Partial<AdminPlatformSettings>) => void;
   setAdminAuthenticated: (authed: boolean) => void;
-
-  // Contact Inquiry
   addContactInquiry: (inquiry: Omit<ContactInquiry, 'id' | 'createdAt'>) => void;
 
-  // Toasts
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
   dismissToast: (id: string) => void;
 }
@@ -143,18 +112,6 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       scholarships: INITIAL_SCHOLARSHIPS,
-      institutions: DI_KHAN_INSTITUTIONS,
-      institutionRequests: [
-        {
-          id: 'req-inst-1',
-          institutionName: 'Government Girls High School Paharpur (Demo Request)',
-          type: 'Government School',
-          area: 'Tehsil Paharpur, D.I. Khan',
-          requestedBy: 'Student Applicant',
-          status: 'Pending Review',
-          createdAt: '2026-11-24',
-        },
-      ],
       submittedApplications: INITIAL_SUBMITTED_APPLICATIONS,
       applicationDraft: createInitialDraft(),
       adminSettings: INITIAL_ADMIN_SETTINGS,
@@ -194,19 +151,20 @@ export const useAppStore = create<AppState>()(
         const tot = Number(draft.totalMarks) || 100;
         const pct = calculatePercentage(ob, tot);
         const today = new Date().toISOString().slice(0, 10);
-        const refNum = `EDU-2026-${Math.floor(200 + Math.random() * 799)}`;
+        const refNum = `SM-2026-${Math.floor(200 + Math.random() * 799)}`;
 
-        const paymentStatus: PaymentStatus = !feeRequired || feeAmount === 0
-          ? 'Paid'
-          : draft.transactionRef.trim() || draft.paymentProofName
-            ? 'Pending Verification'
-            : 'Unpaid';
+        const paymentStatus: PaymentStatus =
+          !feeRequired || feeAmount === 0
+            ? 'Paid'
+            : draft.transactionRef.trim() || draft.paymentProofName
+              ? 'Pending Verification'
+              : 'Unpaid';
 
         const created: SubmittedApplication = {
           id: `app-${Date.now()}`,
           referenceNumber: refNum,
           scholarshipId: scholarship?.id ?? 'custom',
-          scholarshipTitle: scholarship?.title ?? 'Scholar Motive D.I. Khan Scholarship',
+          scholarshipTitle: scholarship?.title ?? 'Scholar Motive Scholarship',
           status: 'Submitted',
           submittedAt: today,
           personal: {
@@ -220,9 +178,8 @@ export const useAppStore = create<AppState>()(
             guardianName: draft.guardianName,
             guardianPhone: draft.guardianPhone,
           },
-          school: {
-            schoolOrCollege: draft.schoolOrCollege,
-            institutionType: draft.institutionType,
+          education: {
+            matricInstitutionName: draft.matricInstitutionName,
             currentClass: draft.currentClass,
             academicSession: draft.academicSession,
             board: draft.board,
@@ -248,7 +205,8 @@ export const useAppStore = create<AppState>()(
           payment: {
             required: feeRequired && feeAmount > 0,
             amountPkr: feeRequired ? feeAmount : 0,
-            method: feeRequired && feeAmount > 0 ? draft.paymentMethod : 'No Fee Required',
+            method:
+              feeRequired && feeAmount > 0 ? draft.paymentMethod : 'No Fee Required',
             transactionRef: draft.transactionRef || 'N/A',
             proofFileName: draft.paymentProofName || undefined,
             proofPreviewUrl: draft.paymentProofPreviewUrl,
@@ -276,75 +234,6 @@ export const useAppStore = create<AppState>()(
         });
 
         return created;
-      },
-
-      addInstitution: (inst) => {
-        set((state) => ({ institutions: [inst, ...state.institutions] }));
-        get().pushToast({
-          title: 'Institution added',
-          description: inst.name,
-          variant: 'success',
-        });
-      },
-
-      updateInstitution: (id, patch) => {
-        set((state) => ({
-          institutions: state.institutions.map((item) =>
-            item.id === id ? { ...item, ...patch } : item,
-          ),
-        }));
-        get().pushToast({ title: 'Institution updated', variant: 'success' });
-      },
-
-      deleteInstitution: (id) => {
-        set((state) => ({
-          institutions: state.institutions.filter((item) => item.id !== id),
-        }));
-        get().pushToast({ title: 'Institution removed', variant: 'info' });
-      },
-
-      requestInstitution: ({ institutionName, type, area, requestedBy }) => {
-        const req: InstitutionRequest = {
-          id: `req-inst-${Date.now()}`,
-          institutionName,
-          type,
-          area,
-          requestedBy: requestedBy || 'Student Applicant',
-          status: 'Pending Review',
-          createdAt: new Date().toISOString().slice(0, 10),
-        };
-        set((state) => ({
-          institutionRequests: [req, ...state.institutionRequests],
-        }));
-        get().pushToast({
-          title: 'Institution request submitted',
-          description: `${institutionName} sent to admin review.`,
-          variant: 'success',
-        });
-      },
-
-      resolveInstitutionRequest: (requestId, status) => {
-        const req = get().institutionRequests.find((r) => r.id === requestId);
-        set((state) => ({
-          institutionRequests: state.institutionRequests.map((r) =>
-            r.id === requestId ? { ...r, status } : r,
-          ),
-        }));
-        if (status === 'Approved' && req) {
-          get().addInstitution({
-            id: `inst-${Date.now()}`,
-            name: req.institutionName,
-            shortCode: req.institutionName.slice(0, 5).toUpperCase(),
-            type: req.type,
-            category: 'Co-Education',
-            area: req.area,
-            tehsil: 'D.I. Khan City',
-            classesOffered: ['Class 9', 'Class 10', 'Class 11', 'Class 12'],
-            contactInfo: 'Added from student request',
-            verifiedEntry: false,
-            isDemoEntry: true,
-          });
-        }
       },
 
       addScholarship: (scholarship) => {
@@ -498,7 +387,7 @@ export const useAppStore = create<AppState>()(
         }));
         get().pushToast({
           title: 'Message received (Demo)',
-          description: 'Our D.I. Khan support team will review your inquiry.',
+          description: 'We will review your inquiry soon.',
           variant: 'success',
         });
       },
@@ -520,11 +409,9 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'scholar-motive-dik-v1',
+      name: 'scholar-motive-white-v2',
       partialize: (state) => ({
         scholarships: state.scholarships,
-        institutions: state.institutions,
-        institutionRequests: state.institutionRequests,
         submittedApplications: state.submittedApplications,
         applicationDraft: state.applicationDraft,
         adminSettings: state.adminSettings,

@@ -39,7 +39,6 @@ export interface Scholarship {
   title: string;
   scholarshipType: ScholarshipType;
   status: ScholarshipStatus;
-  institutionScope: string;
   classLevels: ClassLevel[];
   awardAmount: string;
   minPercentage: number;
@@ -53,38 +52,6 @@ export interface Scholarship {
   applicationFeePkr: number;
   requiredDocuments: ScholarshipDocumentRequirement[];
   isDemoData: boolean;
-  createdAt: string;
-}
-
-export type InstitutionType =
-  | 'Government School'
-  | 'Private School'
-  | 'Government College'
-  | 'Private College'
-  | 'Higher Secondary School'
-  | 'Technical / Commerce';
-
-export interface InstitutionInfo {
-  id: string;
-  name: string;
-  shortCode: string;
-  type: InstitutionType;
-  category: 'Boys' | 'Girls' | 'Co-Education' | 'Separate Campuses';
-  area: string;
-  tehsil: 'D.I. Khan City' | 'Paharpur' | 'Paroa' | 'Kulachi' | 'Daraban';
-  classesOffered: ClassLevel[];
-  contactInfo: string;
-  verifiedEntry: boolean;
-  isDemoEntry: boolean;
-}
-
-export interface InstitutionRequest {
-  id: string;
-  institutionName: string;
-  type: InstitutionType;
-  area: string;
-  requestedBy: string;
-  status: 'Pending Review' | 'Approved' | 'Declined';
   createdAt: string;
 }
 

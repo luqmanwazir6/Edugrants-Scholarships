@@ -21,13 +21,13 @@ export function AdminStudentsPage() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return applications.filter((app) => {
-      if (classFilter !== 'all' && app.school.currentClass !== classFilter)
+      if (classFilter !== 'all' && app.education.currentClass !== classFilter)
         return false;
       if (!q) return true;
       return (
         app.personal.fullName.toLowerCase().includes(q) ||
         app.personal.phone.toLowerCase().includes(q) ||
-        app.school.schoolOrCollege.toLowerCase().includes(q)
+        app.education.matricInstitutionName.toLowerCase().includes(q)
       );
     });
   }, [applications, search, classFilter]);
@@ -35,7 +35,7 @@ export function AdminStudentsPage() {
   return (
     <AdminLayout
       title="Students Directory"
-      subtitle="View student records, academic marks, submitted documents, and associated applications."
+      subtitle="View student records, Matric educational history, marks, documents, and applications."
     >
       <div className="space-y-6">
         <Card className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -45,8 +45,8 @@ export function AdminStudentsPage() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search student name, phone, or school/college..."
-              className="h-11 w-full rounded-xl border border-[#E5EAF2] bg-white pl-10 pr-4 text-sm text-[#14213D]"
+              placeholder="Search student name, phone, or Matric institution..."
+              className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
             />
           </div>
           <div className="w-48">
@@ -84,22 +84,22 @@ export function AdminStudentsPage() {
           <Card padding="none" className="overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[780px] text-left text-sm">
-                <thead className="border-b border-[#E5EAF2] bg-[#F5F9FF] text-xs font-bold uppercase text-[#64748B]">
+                <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold uppercase text-[#64748B]">
                   <tr>
                     <th className="px-6 py-3.5">Student &amp; Guardian</th>
                     <th className="px-4 py-3.5">Class</th>
-                    <th className="px-4 py-3.5">School / College</th>
+                    <th className="px-4 py-3.5">Matric Completed From</th>
                     <th className="px-4 py-3.5">Marks (%)</th>
                     <th className="px-4 py-3.5">Docs</th>
                     <th className="px-4 py-3.5">Application</th>
                     <th className="px-6 py-3.5 text-right">Details</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5EAF2]">
+                <tbody className="divide-y divide-[#E2E8F0]">
                   {filtered.map((app) => (
-                    <tr key={app.id} className="hover:bg-[#F5F9FF]/50">
+                    <tr key={app.id} className="hover:bg-[#F8FAFC]">
                       <td className="px-6 py-4">
-                        <p className="font-bold text-[#14213D]">
+                        <p className="font-bold text-[#102A43]">
                           {app.personal.fullName}
                         </p>
                         <p className="text-xs text-[#64748B]">
@@ -107,15 +107,15 @@ export function AdminStudentsPage() {
                         </p>
                       </td>
                       <td className="px-4 py-4">
-                        <Badge variant="sky">{app.school.currentClass}</Badge>
+                        <Badge variant="sky">{app.education.currentClass}</Badge>
                       </td>
-                      <td className="px-4 py-4 text-xs text-[#14213D]">
-                        {app.school.schoolOrCollege}
+                      <td className="px-4 py-4 text-xs text-[#334155]">
+                        {app.education.matricInstitutionName}
                       </td>
-                      <td className="px-4 py-4 font-bold text-[#2F80ED]">
+                      <td className="px-4 py-4 font-bold text-[#1D4ED8]">
                         {app.academic.percentage}%
                       </td>
-                      <td className="px-4 py-4 text-xs font-semibold text-[#14213D]">
+                      <td className="px-4 py-4 text-xs font-semibold text-[#102A43]">
                         {app.documents.length} uploaded
                       </td>
                       <td className="px-4 py-4">
@@ -144,34 +144,40 @@ export function AdminStudentsPage() {
         open={selectedApp !== null}
         onClose={() => setSelectedApp(null)}
         title={selectedApp?.personal.fullName}
-        description={`${selectedApp?.school.currentClass ?? ''} · ${selectedApp?.school.schoolOrCollege ?? ''}`}
+        description={`${selectedApp?.education.currentClass ?? ''} · Matric Completed From: ${selectedApp?.education.matricInstitutionName ?? ''}`}
         size="md"
       >
         {selectedApp && (
           <div className="space-y-4 text-sm">
-            <div className="grid gap-3 rounded-xl bg-[#F5F9FF] p-4 text-xs sm:grid-cols-2">
+            <div className="grid gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs sm:grid-cols-2">
               <div>
                 <p className="text-[#64748B]">Phone &amp; Area</p>
-                <p className="font-bold text-[#14213D]">
+                <p className="font-bold text-[#102A43]">
                   {selectedApp.personal.phone} · {selectedApp.personal.area}
                 </p>
               </div>
               <div>
                 <p className="text-[#64748B]">Guardian</p>
-                <p className="font-bold text-[#14213D]">
+                <p className="font-bold text-[#102A43]">
                   {selectedApp.personal.guardianName} ({selectedApp.personal.guardianPhone})
+                </p>
+              </div>
+              <div className="sm:col-span-2">
+                <p className="text-[#64748B]">Matric Completed From (School/College Name)</p>
+                <p className="font-bold text-[#102A43]">
+                  {selectedApp.education.matricInstitutionName}
                 </p>
               </div>
               <div>
                 <p className="text-[#64748B]">Academic Result</p>
-                <p className="font-bold text-[#2F80ED]">
+                <p className="font-bold text-[#1D4ED8]">
                   {selectedApp.academic.obtainedMarks}/{selectedApp.academic.totalMarks} (
                   {selectedApp.academic.percentage}%)
                 </p>
               </div>
               <div>
                 <p className="text-[#64748B]">Associated Application</p>
-                <p className="font-bold text-[#14213D]">
+                <p className="font-bold text-[#102A43]">
                   {selectedApp.referenceNumber} ({selectedApp.status})
                 </p>
               </div>
@@ -185,9 +191,9 @@ export function AdminStudentsPage() {
                 {selectedApp.documents.map((doc) => (
                   <div
                     key={doc.id}
-                    className="flex items-center justify-between rounded-xl border border-[#E5EAF2] px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-[#E2E8F0] px-3 py-2 text-xs"
                   >
-                    <span className="font-medium text-[#14213D]">
+                    <span className="font-medium text-[#102A43]">
                       {doc.label} ({doc.fileName})
                     </span>
                     <Badge

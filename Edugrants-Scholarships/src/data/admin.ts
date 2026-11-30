@@ -4,8 +4,8 @@ import type { SubmittedApplication } from '@/types/application';
 export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
   platformTitle: 'Scholar Motive D.I. Khan',
   district: 'Dera Ismail Khan, KP, Pakistan',
-  contactPhone: '+92 966 000000 (Demo)',
-  contactEmail: 'support@scholarmotive.example',
+  contactPhone: '03369057588',
+  contactEmail: 'scholarmotive2@gmail.com',
   defaultPaymentRequired: true,
   defaultApplicationFeePkr: 250,
   globalPaymentInstructions:
@@ -15,7 +15,7 @@ export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
       id: 'pm-easypaisa',
       name: 'Easypaisa',
       accountTitle: 'Scholar Motive D.I. Khan Demo Account',
-      accountNumber: '0345-0000000 (Demo)',
+      accountNumber: '03369057588',
       instructions: 'Send via Easypaisa App → Transfer → Enter TID below.',
       enabled: true,
     },
@@ -23,14 +23,14 @@ export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
       id: 'pm-jazzcash',
       name: 'JazzCash',
       accountTitle: 'Scholar Motive D.I. Khan Demo Account',
-      accountNumber: '0300-0000000 (Demo)',
+      accountNumber: '03369057588',
       instructions: 'Send via JazzCash Mobile Account → Enter TID below.',
       enabled: true,
     },
     {
       id: 'pm-bank',
       name: 'Bank Transfer',
-      accountTitle: 'Scholar Motive Scholarship Desk (Demo)',
+      accountTitle: 'Scholar Motive Desk (Demo)',
       accountNumber: 'PK00-DEMO-0000-1234-5678',
       instructions: 'Transfer via IBFT or branch slip and upload receipt photo.',
       enabled: true,
@@ -44,7 +44,7 @@ export const INITIAL_ADMIN_SETTINGS: AdminPlatformSettings = {
 export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
   {
     id: 'app-101',
-    referenceNumber: 'EDU-2026-101',
+    referenceNumber: 'SM-2026-101',
     scholarshipId: 'sch-dik-merit-11-12',
     scholarshipTitle: 'D.I. Khan Intermediate Merit Scholarship (Class 11 & 12 · Demo)',
     status: 'Under Review',
@@ -60,9 +60,8 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
       guardianName: 'Tariq Mahmood',
       guardianPhone: '03009900456',
     },
-    school: {
-      schoolOrCollege: 'Government College No. 1, Dera Ismail Khan',
-      institutionType: 'Government College',
+    education: {
+      matricInstitutionName: 'Government High School No. 1, Dera Ismail Khan',
       currentClass: 'Class 11',
       academicSession: '2026–2027',
       board: 'BISE Dera Ismail Khan',
@@ -108,9 +107,9 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
       {
         id: 'd-101-3',
         category: 'School Certificate',
-        label: 'School / College Bonafide Certificate',
+        label: 'Bonafide / Enrollment Certificate',
         requirement: 'Required',
-        fileName: 'GC1_Bonafide.pdf',
+        fileName: 'Bonafide_Certificate.pdf',
         fileSize: '490 KB',
         fileType: 'application/pdf',
         status: 'Pending',
@@ -131,7 +130,7 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
   },
   {
     id: 'app-102',
-    referenceNumber: 'EDU-2026-102',
+    referenceNumber: 'SM-2026-102',
     scholarshipId: 'sch-dik-need-9-12',
     scholarshipTitle: 'D.I. Khan Need-Based Educational Fee Support (Class 9–12 · Demo)',
     status: 'Submitted',
@@ -147,9 +146,8 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
       guardianName: 'Abdul Rasheed',
       guardianPhone: '03018811220',
     },
-    school: {
-      schoolOrCollege: 'Government Girls Degree College No. 1, Dera Ismail Khan',
-      institutionType: 'Government College',
+    education: {
+      matricInstitutionName: 'Government Girls High School No. 1, Dera Ismail Khan',
       currentClass: 'Class 12',
       academicSession: '2026–2027',
       board: 'BISE Dera Ismail Khan',
@@ -228,7 +226,7 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
   },
   {
     id: 'app-103',
-    referenceNumber: 'EDU-2026-103',
+    referenceNumber: 'SM-2026-103',
     scholarshipId: 'sch-dik-matric-books',
     scholarshipTitle: 'Class 9 & 10 Books & Exam Fee Support (Demo)',
     status: 'Documents Required',
@@ -244,9 +242,8 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
       guardianName: 'Safdar Ali',
       guardianPhone: '03027722334',
     },
-    school: {
-      schoolOrCollege: 'Government Higher Secondary School No. 1, D.I. Khan',
-      institutionType: 'Higher Secondary School',
+    education: {
+      matricInstitutionName: 'Government Higher Secondary School No. 1, D.I. Khan (Ongoing)',
       currentClass: 'Class 10',
       academicSession: '2026–2027',
       board: 'BISE Dera Ismail Khan',
@@ -282,13 +279,13 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
       {
         id: 'd-103-2',
         category: 'School Certificate',
-        label: 'School Enrollment Certificate',
+        label: 'Enrollment Certificate',
         requirement: 'Required',
         fileName: 'enrollment_blur.jpg',
         fileSize: '305 KB',
         fileType: 'image/jpeg',
         status: 'Rejected',
-        rejectionReason: 'Principal stamp not legible — please re-upload.',
+        rejectionReason: 'Stamp not legible — please re-upload.',
       },
     ],
     payment: {
@@ -299,8 +296,8 @@ export const INITIAL_SUBMITTED_APPLICATIONS: SubmittedApplication[] = [
       proofFileName: 'jazzcash_slip.jpg',
       status: 'Paid',
     },
-    internalNotes: 'Payment verified. Requested clear School Enrollment Certificate.',
-    missingInfoMessage: 'Please re-upload clear School Enrollment Certificate with stamp.',
+    internalNotes: 'Payment verified. Requested clear Enrollment Certificate.',
+    missingInfoMessage: 'Please re-upload clear Enrollment Certificate with stamp.',
     history: [
       { id: 'h1', action: 'Demo application submitted', date: '2026-11-22', by: 'Student Form' },
       { id: 'h2', action: 'JazzCash payment verified', date: '2026-11-23', by: 'Admin' },

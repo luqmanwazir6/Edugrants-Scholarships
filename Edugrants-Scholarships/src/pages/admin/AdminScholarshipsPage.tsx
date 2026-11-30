@@ -55,7 +55,7 @@ export function AdminScholarshipsPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search scholarship title or type..."
-                className="h-11 w-full rounded-xl border border-[#E5EAF2] bg-white pl-10 pr-4 text-sm text-[#14213D]"
+                className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
               />
             </div>
             <div className="w-48">
@@ -88,7 +88,7 @@ export function AdminScholarshipsPage() {
         <Card padding="none" className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="border-b border-[#E5EAF2] bg-[#F5F9FF] text-xs font-bold uppercase text-[#64748B]">
+              <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold uppercase text-[#64748B]">
                 <tr>
                   <th className="px-6 py-3.5">Scholarship</th>
                   <th className="px-4 py-3.5">Classes</th>
@@ -99,11 +99,11 @@ export function AdminScholarshipsPage() {
                   <th className="px-6 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5EAF2]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filtered.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#F5F9FF]/50">
+                  <tr key={item.id} className="hover:bg-[#F8FAFC]">
                     <td className="px-6 py-4">
-                      <p className="font-bold text-[#14213D]">{item.title}</p>
+                      <p className="font-bold text-[#102A43]">{item.title}</p>
                       <p className="text-xs text-[#64748B]">
                         {item.scholarshipType} · {item.awardAmount}
                       </p>
@@ -111,7 +111,7 @@ export function AdminScholarshipsPage() {
                     <td className="px-4 py-4">
                       <Badge variant="sky">{item.classLevels.join(', ')}</Badge>
                     </td>
-                    <td className="px-4 py-4 font-bold text-[#2F80ED]">
+                    <td className="px-4 py-4 font-bold text-[#1D4ED8]">
                       {item.minPercentage}%
                     </td>
                     <td className="px-4 py-4">
@@ -121,13 +121,13 @@ export function AdminScholarshipsPage() {
                           : 'No Fee'}
                       </Badge>
                     </td>
-                    <td className="px-4 py-4 text-xs text-[#64748B]">
+                    <td className="px-4 py-4 text-xs text-[#334155]">
                       {item.requiredDocuments.filter((d) => d.requirement === 'Required').length}{' '}
                       req /{' '}
                       {item.requiredDocuments.filter((d) => d.requirement === 'Optional').length}{' '}
                       opt
                     </td>
-                    <td className="px-4 py-4 text-xs text-[#64748B]">
+                    <td className="px-4 py-4 text-xs text-[#334155]">
                       {formatDate(item.deadline)}
                     </td>
                     <td className="px-6 py-4 text-right">
@@ -139,7 +139,7 @@ export function AdminScholarshipsPage() {
                             setModalOpen(true);
                           }}
                           aria-label={`Edit ${item.title}`}
-                          className="cursor-pointer rounded-lg border border-[#E5EAF2] p-2 text-[#64748B] hover:border-[#2F80ED] hover:text-[#2F80ED]"
+                          className="cursor-pointer rounded-lg border border-[#E2E8F0] p-2 text-[#64748B] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                         >
                           <Pencil className="h-4 w-4" />
                         </button>
@@ -147,7 +147,7 @@ export function AdminScholarshipsPage() {
                           type="button"
                           onClick={() => setDeleteTarget(item)}
                           aria-label={`Delete ${item.title}`}
-                          className="cursor-pointer rounded-lg border border-[#E5EAF2] p-2 text-[#64748B] hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                          className="cursor-pointer rounded-lg border border-[#E2E8F0] p-2 text-[#64748B] hover:border-red-300 hover:bg-red-50 hover:text-red-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
