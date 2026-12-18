@@ -30,10 +30,10 @@ interface AdminLayoutProps {
 const adminNav = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
   { label: 'Applications', to: '/admin/applications', icon: ClipboardCheck, end: false },
+  { label: 'Payments', to: '/admin/payments', icon: CreditCard, end: false },
+  { label: 'Documents', to: '/admin/documents', icon: FileCheck2, end: false },
   { label: 'Students', to: '/admin/students', icon: Users, end: false },
   { label: 'Scholarships', to: '/admin/scholarships', icon: GraduationCap, end: false },
-  { label: 'Documents', to: '/admin/documents', icon: FileCheck2, end: false },
-  { label: 'Payments', to: '/admin/payments', icon: CreditCard, end: false },
   { label: 'Reports', to: '/admin/reports', icon: BarChart3, end: false },
   { label: 'Settings', to: '/admin/settings', icon: Settings, end: false },
 ];
@@ -43,12 +43,15 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
   const navigate = useNavigate();
   const adminAuthenticated = useAppStore((s) => s.adminAuthenticated);
   const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
+  const syncAdminData = useAppStore((s) => s.syncAdminData);
 
   useEffect(() => {
     if (!adminAuthenticated) {
       navigate('/admin/login', { replace: true });
+      return;
     }
-  }, [adminAuthenticated, navigate]);
+    void syncAdminData();
+  }, [adminAuthenticated, navigate, syncAdminData]);
 
   if (!adminAuthenticated) return null;
 
@@ -67,7 +70,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
                 'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all',
                 isActive
                   ? 'bg-[#1D4ED8] text-white shadow-xs'
-                  : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#102A43]',
+                  : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0B1F56]',
               )
             }
           >
@@ -80,7 +83,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
   );
 
   const handleLogout = () => {
-    setAdminAuthenticated(false);
+    setAdminAuthenticated(false, null);
     navigate('/admin/login');
   };
 
@@ -93,7 +96,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
               <BrandLogo to="/admin" />
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D4ED8]">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Admin Dashboard
+                Admin Console
               </span>
             </div>
 
@@ -103,7 +106,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
           <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
             <Link
               to="/"
-              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] transition hover:bg-[#F8FAFC] hover:text-[#102A43]"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] transition hover:bg-[#F8FAFC] hover:text-[#0B1F56]"
             >
               <Home className="h-4 w-4" />
               <span>Public Website</span>
@@ -120,18 +123,18 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col bg-[#FFFFFF]">
-          <header className="sticky top-0 z-30 flex min-h-18 items-center justify-between gap-4 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 px-4 py-3 backdrop-blur-md sm:px-8">
+          <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-4 border-b border-[#E2E8F0] bg-[#FFFFFF]/95 px-4 py-3 backdrop-blur-md sm:px-8">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open admin menu"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] text-[#102A43] lg:hidden"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] text-[#0B1F56] lg:hidden"
               >
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="text-base font-extrabold leading-tight text-[#102A43] sm:text-xl">
+                <h1 className="truncate font-[var(--font-heading)] text-base font-bold leading-tight text-[#0B1F56] sm:text-xl">
                   {title}
                 </h1>
                 {subtitle && (
@@ -140,10 +143,31 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <Badge variant="blue">Admin Demo</Badge>
+            <div className="flex items-center gap-2">
+              <Badge variant="blue">Admin</Badge>
             </div>
           </header>
+
+          {/* Mobile Quick Switcher Bar */}
+          <div className="flex gap-1.5 overflow-x-auto border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2 lg:hidden">
+            {adminNav.slice(0, 6).map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition',
+                    isActive
+                      ? 'bg-[#1D4ED8] text-white'
+                      : 'border border-[#E2E8F0] bg-white text-[#334155]',
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </div>
 
           <main className="flex-1 bg-[#FFFFFF] p-4 sm:p-8">{children}</main>
         </div>
@@ -168,7 +192,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
             >
               <div className="space-y-6">
                 <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
-                  <BrandLogo to="/admin" />
+                  <BrandLogo to="/admin" size="sm" />
                   <button
                     type="button"
                     onClick={() => setMobileOpen(false)}
@@ -184,7 +208,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
                 <Link
                   to="/"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC] hover:text-[#102A43]"
+                  className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#334155] hover:bg-[#F8FAFC] hover:text-[#0B1F56]"
                 >
                   <Home className="h-4 w-4" />
                   <span>Public Website</span>

@@ -1,151 +1,181 @@
 import { motion } from 'framer-motion';
-import { ArrowRight, BookOpen, CheckCircle2, FileCheck2, GraduationCap } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  FileSearch,
+  GraduationCap,
+  Layers,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/Button';
+import type { ClassLevel } from '@/types/scholarship';
+
+const bentoClasses: Array<{
+  title: string;
+  sub: string;
+  classLevel: ClassLevel;
+  icon: typeof BookOpen;
+}> = [
+  {
+    title: 'Class 9 (Matric I)',
+    sub: 'Books & Fee Support',
+    classLevel: 'Class 9',
+    icon: BookOpen,
+  },
+  {
+    title: 'Class 10 (Matric II)',
+    sub: 'Board Exam Grants',
+    classLevel: 'Class 10',
+    icon: Layers,
+  },
+  {
+    title: '1st Year (Class 11)',
+    sub: 'FSc, ICS, FA Merit',
+    classLevel: 'Class 11',
+    icon: GraduationCap,
+  },
+  {
+    title: '2nd Year (Class 12)',
+    sub: 'Intermediate Support',
+    classLevel: 'Class 12',
+    icon: Award,
+  },
+];
 
 export function HeroSection() {
   const navigate = useNavigate();
 
-  const handleLearnMore = () => {
-    const el = document.getElementById('how-it-works');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/about');
-    }
-  };
-
   return (
-    <section className="border-b border-[#E2E8F0] bg-[#FFFFFF] py-14 sm:py-20">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1.15fr_0.85fr]">
-        {/* Left Copy */}
-        <div className="text-center lg:text-left">
-          <motion.span
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-1.5 text-xs font-semibold text-[#102A43] shadow-2xs"
-          >
-            <GraduationCap className="h-4 w-4 text-[#1D4ED8]" />
-            Dera Ismail Khan · Classes 9, 10, 11 &amp; 12
-          </motion.span>
+    <section className="bg-[#FFFFFF] px-3 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto max-w-6xl overflow-hidden rounded-[28px] border border-[#DCE7F9] bg-gradient-to-br from-[#F8FBFF] via-[#FFFFFF] to-[#ECF3FF] p-6 shadow-[0_20px_60px_-24px_rgba(11,31,86,0.12)] sm:p-10 lg:p-14">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.08fr_0.92fr]">
+          {/* Left Copy */}
+          <div>
+            <motion.p
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3 }}
+              className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#1D4ED8] sm:text-xs"
+            >
+              SCHOLAR MOTIVE · DERA ISMAIL KHAN
+            </motion.p>
 
-          <motion.h1
+            <motion.h1
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.06 }}
+              className="mt-4 font-[var(--font-heading)] text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-[#0F172A] sm:text-5xl lg:text-[54px]"
+            >
+              Empowering bright students from{' '}
+              <span className="text-[#1D4ED8]">Class 9 to 2nd Year.</span>
+            </motion.h1>
+
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38, delay: 0.12 }}
+              className="mt-5 max-w-lg text-base leading-relaxed text-[#475569] sm:text-[17px]"
+            >
+              Apply for verified merit and need-based educational scholarships through a
+              fast, mobile-first application built specifically for Class 9, Class 10,
+              1st Year, and 2nd Year students.
+            </motion.p>
+
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.36, delay: 0.18 }}
+              className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center"
+            >
+              <button
+                type="button"
+                onClick={() => navigate('/apply')}
+                className="group inline-flex w-full cursor-pointer items-center justify-center gap-3 rounded-full bg-[#0F172A] px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#1D4ED8] sm:w-auto"
+              >
+                <span>Start Scholarship Application</span>
+                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/status')}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#CBD5E1] bg-[#FFFFFF] px-6 py-3.5 text-sm font-semibold text-[#0B1F56] transition-all hover:border-[#1D4ED8] hover:bg-[#F8FAFC] sm:w-auto"
+              >
+                <span>Check Application Status</span>
+                <ArrowUpRight className="h-4 w-4 text-[#1D4ED8]" />
+              </button>
+            </motion.div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-[#64748B]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                Auto-saves progress on mobile
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
+                No student login required
+              </span>
+            </div>
+          </div>
+
+          {/* Right Bento Grid (Trivox-inspired) */}
+          <motion.div
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.08 }}
-            className="mt-6 text-4xl font-extrabold leading-[1.14] tracking-tight text-[#102A43] sm:text-5xl lg:text-[52px]"
+            transition={{ duration: 0.45, delay: 0.14 }}
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
           >
-            Educational Support for{' '}
-            <span className="relative inline-block text-[#1D4ED8]">
-              Students
-              <span
-                aria-hidden="true"
-                className="absolute -bottom-1.5 left-0 h-1.5 w-full rounded-full bg-[#FFC928]"
-              />
-            </span>
-          </motion.h1>
+            {bentoClasses.map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.classLevel}
+                  type="button"
+                  onClick={() =>
+                    navigate(`/apply?class=${encodeURIComponent(card.classLevel)}`)
+                  }
+                  className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF]/95 p-4 text-left shadow-[0_4px_20px_-10px_rgba(11,31,86,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1D4ED8]/50 hover:shadow-[0_12px_28px_-12px_rgba(29,78,216,0.18)]"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-[#1D4ED8] group-hover:text-white">
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <div>
+                      <p className="font-[var(--font-heading)] text-sm font-bold text-[#0F172A]">
+                        {card.title}
+                      </p>
+                      <p className="text-xs text-[#64748B]">{card.sub}</p>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-[#94A3B8] transition-colors group-hover:text-[#1D4ED8]" />
+                </button>
+              );
+            })}
 
-          <motion.p
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.14 }}
-            className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-[#334155] sm:text-lg lg:mx-0"
-          >
-            Apply for educational scholarship support through a simple and
-            transparent application process.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-4 lg:justify-start"
-          >
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => navigate('/apply')}
-              rightIcon={<ArrowRight className="h-4 w-4" />}
-            >
-              Start Application
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              onClick={handleLearnMore}
-            >
-              Learn More
-            </Button>
-          </motion.div>
-
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-[#64748B] lg:justify-start">
-            <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
-              Simple Mobile-Friendly Wizard
-            </span>
+            {/* Full-width bottom Bento Card */}
             <button
               type="button"
               onClick={() => navigate('/status')}
-              className="cursor-pointer font-semibold text-[#1D4ED8] underline underline-offset-4 hover:text-[#102A43]"
+              className="group flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF]/95 p-4 text-left shadow-[0_4px_20px_-10px_rgba(11,31,86,0.08)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#1D4ED8]/50 hover:shadow-[0_12px_28px_-12px_rgba(29,78,216,0.18)] sm:col-span-2"
             >
-              Already applied? Check Status →
-            </button>
-          </div>
-        </div>
-
-        {/* Right Clean White Visual Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, delay: 0.16 }}
-          className="mx-auto w-full max-w-md rounded-3xl border border-[#E2E8F0] bg-[#FFFFFF] p-6 shadow-[0_12px_36px_-12px_rgba(15,23,42,0.08)]"
-        >
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
-                Quick Application Flow
-              </p>
-              <p className="mt-0.5 text-base font-extrabold text-[#102A43]">
-                Classes 9 to 12 · D.I. Khan
-              </p>
-            </div>
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] text-[#1D4ED8]">
-              <BookOpen className="h-5 w-5" />
-            </span>
-          </div>
-
-          <div className="mt-4 space-y-3">
-            {[
-              { step: '1', label: 'Personal & Guardian Details', state: '2 mins' },
-              { step: '2', label: 'Class & Matric History + Marks %', state: 'Auto %' },
-              { step: '3', label: 'Upload Required Documents', state: 'Dynamic' },
-              { step: '4', label: 'Review & Fee Step (If Applicable)', state: 'Reference #' },
-            ].map((row) => (
-              <div
-                key={row.step}
-                className="flex items-center justify-between rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#1D4ED8] text-xs font-bold text-white">
-                    {row.step}
-                  </span>
-                  <span className="text-xs font-bold text-[#102A43] sm:text-sm">
-                    {row.label}
-                  </span>
-                </div>
-                <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D4ED8]">
-                  {row.state}
+              <div className="flex items-center gap-3.5">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#FEF9C3] text-[#854D0E] transition-colors group-hover:bg-[#FFC928] group-hover:text-[#0B1F56]">
+                  <FileSearch className="h-5 w-5" />
                 </span>
+                <div>
+                  <p className="font-[var(--font-heading)] text-sm font-bold text-[#0F172A]">
+                    Track Application &amp; Payment Approval
+                  </p>
+                  <p className="text-xs text-[#64748B]">
+                    Check whether your submitted form &amp; fee proof are approved
+                  </p>
+                </div>
               </div>
-            ))}
-          </div>
-
-          <div className="mt-5 flex items-center gap-2.5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 text-xs font-medium text-[#334155]">
-            <FileCheck2 className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
-            <span>No student account login required to apply</span>
-          </div>
-        </motion.div>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-[#94A3B8] transition-colors group-hover:text-[#1D4ED8]" />
+            </button>
+          </motion.div>
+        </div>
       </div>
     </section>
   );

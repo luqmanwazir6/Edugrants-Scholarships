@@ -73,6 +73,8 @@ export interface ApplicationDraft {
   // Step 7: Payment
   paymentMethod: string;
   transactionRef: string;
+  senderPhone: string;
+  senderAccountTitle: string;
   paymentProofName: string;
   paymentProofPreviewUrl?: string;
 }
@@ -111,6 +113,7 @@ export interface SubmittedApplication {
     grade: string;
     academicYear: string;
     marksheetFileName: string;
+    marksheetPreviewUrl?: string;
   };
   support: {
     familyIncomeRange: string;
@@ -124,6 +127,8 @@ export interface SubmittedApplication {
     amountPkr: number;
     method: string;
     transactionRef: string;
+    senderPhone: string;
+    senderAccountTitle: string;
     proofFileName?: string;
     proofPreviewUrl?: string;
     status: PaymentStatus;

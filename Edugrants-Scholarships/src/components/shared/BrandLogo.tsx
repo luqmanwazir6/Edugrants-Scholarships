@@ -1,5 +1,5 @@
-import { GraduationCap } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import smLogo from '@/assets/sm-logo.png';
 import { cn } from '@/utils/cn';
 
 interface BrandLogoProps {
@@ -11,23 +11,24 @@ export function BrandLogo({ to = '/', size = 'md' }: BrandLogoProps) {
   return (
     <Link
       to={to}
-      className="inline-flex items-center gap-2.5 focus:outline-none group"
+      className="group inline-flex items-center gap-2.5 focus:outline-none"
     >
+      <img
+        src={smLogo}
+        alt="Scholar Motive Logo"
+        className={cn(
+          'object-contain transition-transform duration-200 group-hover:scale-105',
+          size === 'sm' ? 'h-8 w-auto' : 'h-10 w-auto',
+        )}
+      />
       <span
         className={cn(
-          'flex items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm transition-transform duration-200 group-hover:scale-105',
-          size === 'sm' ? 'h-8 w-8' : 'h-9 w-9',
+          'inline-flex items-baseline gap-1 font-[var(--font-heading)] tracking-tight leading-none',
+          size === 'sm' ? 'text-base sm:text-lg' : 'text-lg sm:text-xl',
         )}
       >
-        <GraduationCap className={size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'} />
-      </span>
-      <span
-        className={cn(
-          'font-bold tracking-tight font-[var(--font-heading)] text-[#102A43]',
-          size === 'sm' ? 'text-lg' : 'text-xl',
-        )}
-      >
-        Scholar <span className="text-[#1D4ED8]">Motive</span>
+        <span className="font-extrabold text-[#0B1F56]">SCHOLAR</span>
+        <span className="font-medium tracking-wider text-[#1D4ED8]">MOTIVE</span>
       </span>
     </Link>
   );

@@ -30,19 +30,21 @@ export function ContactPage() {
     <PublicLayout>
       <section className="border-b border-[#E2E8F0] bg-[#FFFFFF] py-12">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
-          <h1 className="text-3xl font-extrabold text-[#102A43] sm:text-4xl">
+          <h1 className="font-[var(--font-heading)] text-3xl font-bold text-[#0F172A] sm:text-4xl">
             Contact Support
           </h1>
-          <p className="mt-2 text-sm text-[#334155] sm:text-base">
-            Have a question about your Class 9–12 scholarship application, documents,
-            or payment verification? Reach out below.
+          <p className="mt-2 text-sm text-[#475569] sm:text-base">
+            Have a question about your Class 9–12 scholarship application, documents, or
+            payment verification? Reach out below.
           </p>
         </div>
       </section>
 
       <section className="mx-auto grid max-w-5xl gap-8 bg-[#FFFFFF] px-4 py-12 sm:px-6 md:grid-cols-[1fr_1.4fr]">
         <Card className="h-fit space-y-5">
-          <h2 className="text-lg font-bold text-[#102A43]">Support Desk</h2>
+          <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
+            Support Desk
+          </h2>
           <div className="space-y-4 text-sm text-[#334155]">
             <p className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]" />
@@ -50,7 +52,10 @@ export function ContactPage() {
             </p>
             <p className="flex items-start gap-3">
               <Phone className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]" />
-              <a href="tel:03369057588" className="hover:text-[#1D4ED8]">
+              <a
+                href={`tel:${adminSettings.contactPhone}`}
+                className="hover:text-[#1D4ED8]"
+              >
                 {adminSettings.contactPhone}
               </a>
             </p>
@@ -64,14 +69,15 @@ export function ContactPage() {
               </a>
             </p>
           </div>
-          <p className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-xs text-[#64748B]">
-            Demo notice: contact messages submitted here are stored locally for
-            frontend demonstration.
+          <p className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 text-xs text-[#64748B]">
+            Support hours: Monday to Saturday, 9:00 AM – 6:00 PM (PKT).
           </p>
         </Card>
 
         <Card>
-          <h2 className="text-lg font-bold text-[#102A43]">Send an Inquiry</h2>
+          <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
+            Send an Inquiry
+          </h2>
           <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-4">
             <Input
               label="Full Name"
@@ -92,7 +98,7 @@ export function ContactPage() {
               {...register('subject')}
             />
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#102A43]">
+              <label className="mb-1.5 block text-sm font-medium text-[#0B1F56]">
                 Message
               </label>
               <textarea
@@ -112,7 +118,7 @@ export function ContactPage() {
               isLoading={isSubmitting}
               rightIcon={<Send className="h-4 w-4" />}
             >
-              Send Message (Demo)
+              Send Message
             </Button>
           </form>
         </Card>

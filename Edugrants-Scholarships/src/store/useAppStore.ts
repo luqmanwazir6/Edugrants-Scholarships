@@ -5,6 +5,7 @@ import {
   INITIAL_SUBMITTED_APPLICATIONS,
 } from '@/data/admin';
 import { INITIAL_SCHOLARSHIPS } from '@/data/scholarships';
+import { API_CONFIG, ApiError, apiRequest, setAuthToken } from '@/services/apiClient';
 import type {
   AdminPlatformSettings,
   ContactInquiry,
@@ -24,6 +25,13 @@ export interface ToastMessage {
   title: string;
   description?: string;
   variant?: 'success' | 'info' | 'warning' | 'error';
+}
+
+export interface RecentSubmissionSummary {
+  referenceNumber: string;
+  phone: string;
+  fullName: string;
+  submittedAt: string;
 }
 
 const createInitialDraft = (scholarshipId = INITIAL_SCHOLARSHIPS[0]?.id ?? ''): ApplicationDraft => ({
@@ -58,6 +66,8 @@ const createInitialDraft = (scholarshipId = INITIAL_SCHOLARSHIPS[0]?.id ?? ''): 
   confirmedReview: false,
   paymentMethod: 'Easypaisa',
   transactionRef: '',
+  senderPhone: '',
+  senderAccountTitle: '',
   paymentProofName: '',
   paymentProofPreviewUrl: undefined,
 });
@@ -66,14 +76,21 @@ interface AppState {
   scholarships: Scholarship[];
   submittedApplications: SubmittedApplication[];
   applicationDraft: ApplicationDraft;
+  draftStep: number;
+  lastSubmittedApp: SubmittedApplication | null;
+  recentSubmissions: RecentSubmissionSummary[];
   adminSettings: AdminPlatformSettings;
   adminAuthenticated: boolean;
+  adminToken: string | null;
   contactInquiries: ContactInquiry[];
   toasts: ToastMessage[];
 
+  setDraftStep: (step: number) => void;
   updateDraft: (patch: Partial<ApplicationDraft>) => void;
   resetDraft: (scholarshipId?: string) => void;
-  submitApplication: () => SubmittedApplication;
+  submitApplication: () => Promise<SubmittedApplication>;
+  syncPublicData: () => Promise<void>;
+  syncAdminData: () => Promise<void>;
 
   addScholarship: (scholarship: Scholarship) => void;
   updateScholarship: (id: string, patch: Partial<Scholarship>) => void;
@@ -101,7 +118,7 @@ interface AppState {
   ) => void;
 
   updateAdminSettings: (patch: Partial<AdminPlatformSettings>) => void;
-  setAdminAuthenticated: (authed: boolean) => void;
+  setAdminAuthenticated: (authed: boolean, token?: string | null) => void;
   addContactInquiry: (inquiry: Omit<ContactInquiry, 'id' | 'createdAt'>) => void;
 
   pushToast: (toast: Omit<ToastMessage, 'id'>) => void;
@@ -114,10 +131,16 @@ export const useAppStore = create<AppState>()(
       scholarships: INITIAL_SCHOLARSHIPS,
       submittedApplications: INITIAL_SUBMITTED_APPLICATIONS,
       applicationDraft: createInitialDraft(),
+      draftStep: 1,
+      lastSubmittedApp: null,
+      recentSubmissions: [],
       adminSettings: INITIAL_ADMIN_SETTINGS,
       adminAuthenticated: false,
+      adminToken: null,
       contactInquiries: [],
       toasts: [],
+
+      setDraftStep: (step) => set({ draftStep: Math.min(8, Math.max(1, step)) }),
 
       updateDraft: (patch) => {
         set((state) => ({
@@ -130,10 +153,55 @@ export const useAppStore = create<AppState>()(
           applicationDraft: createInitialDraft(
             scholarshipId ?? get().scholarships[0]?.id ?? '',
           ),
+          draftStep: 1,
+          lastSubmittedApp: null,
         });
       },
 
-      submitApplication: () => {
+      syncPublicData: async () => {
+        if (API_CONFIG.useMockApi) return;
+        try {
+          const [schRes, setRes] = await Promise.all([
+            apiRequest<{ data: Scholarship[] }>('/scholarships'),
+            apiRequest<{ data: AdminPlatformSettings | null }>('/settings/public'),
+          ]);
+          set((state) => ({
+            scholarships:
+              Array.isArray(schRes.data) && schRes.data.length > 0
+                ? schRes.data
+                : state.scholarships,
+            adminSettings: setRes.data ? setRes.data : state.adminSettings,
+          }));
+        } catch {
+          // Offline fallback silently uses persisted store data
+        }
+      },
+
+      syncAdminData: async () => {
+        if (API_CONFIG.useMockApi) return;
+        const token = get().adminToken;
+        if (token) setAuthToken(token);
+        try {
+          const [appsRes, schRes, setRes] = await Promise.all([
+            apiRequest<{ data: SubmittedApplication[] }>('/admin/applications'),
+            apiRequest<{ data: Scholarship[] }>('/scholarships'),
+            apiRequest<{ data: AdminPlatformSettings | null }>('/settings/public'),
+          ]);
+          set((state) => ({
+            submittedApplications: Array.isArray(appsRes.data)
+              ? appsRes.data
+              : state.submittedApplications,
+            scholarships: Array.isArray(schRes.data) && schRes.data.length > 0
+              ? schRes.data
+              : state.scholarships,
+            adminSettings: setRes.data ? setRes.data : state.adminSettings,
+          }));
+        } catch {
+          // Keep current state if backend unavailable
+        }
+      },
+
+      submitApplication: async () => {
         const draft = get().applicationDraft;
         const scholarship =
           get().scholarships.find((s) => s.id === draft.scholarshipId) ??
@@ -141,8 +209,8 @@ export const useAppStore = create<AppState>()(
         const settings = get().adminSettings;
 
         const feeRequired = scholarship
-          ? scholarship.paymentRequired
-          : settings.defaultPaymentRequired;
+          ? scholarship.paymentRequired && scholarship.applicationFeePkr > 0
+          : settings.defaultPaymentRequired && settings.defaultApplicationFeePkr > 0;
         const feeAmount = scholarship
           ? scholarship.applicationFeePkr
           : settings.defaultApplicationFeePkr;
@@ -151,16 +219,16 @@ export const useAppStore = create<AppState>()(
         const tot = Number(draft.totalMarks) || 100;
         const pct = calculatePercentage(ob, tot);
         const today = new Date().toISOString().slice(0, 10);
-        const refNum = `SM-2026-${Math.floor(200 + Math.random() * 799)}`;
+        const refNum = `SM-2026-${Math.floor(2000 + Math.random() * 7999)}`;
 
         const paymentStatus: PaymentStatus =
           !feeRequired || feeAmount === 0
             ? 'Paid'
-            : draft.transactionRef.trim() || draft.paymentProofName
+            : draft.transactionRef.trim() && draft.paymentProofName
               ? 'Pending Verification'
               : 'Unpaid';
 
-        const created: SubmittedApplication = {
+        const localPayload: SubmittedApplication = {
           id: `app-${Date.now()}`,
           referenceNumber: refNum,
           scholarshipId: scholarship?.id ?? 'custom',
@@ -194,6 +262,7 @@ export const useAppStore = create<AppState>()(
             grade: draft.grade,
             academicYear: draft.academicYear,
             marksheetFileName: draft.marksheetFileName,
+            marksheetPreviewUrl: draft.marksheetPreviewUrl,
           },
           support: {
             familyIncomeRange: draft.familyIncomeRange,
@@ -203,41 +272,82 @@ export const useAppStore = create<AppState>()(
           },
           documents: draft.documents,
           payment: {
-            required: feeRequired && feeAmount > 0,
+            required: feeRequired,
             amountPkr: feeRequired ? feeAmount : 0,
-            method:
-              feeRequired && feeAmount > 0 ? draft.paymentMethod : 'No Fee Required',
+            method: feeRequired ? draft.paymentMethod : 'No Fee Required',
             transactionRef: draft.transactionRef || 'N/A',
+            senderPhone: draft.senderPhone || '',
+            senderAccountTitle: draft.senderAccountTitle || '',
             proofFileName: draft.paymentProofName || undefined,
             proofPreviewUrl: draft.paymentProofPreviewUrl,
             status: paymentStatus,
           },
-          internalNotes: 'Submitted via student wizard (Demo mode).',
+          internalNotes: 'Submitted by student.',
           history: [
             {
               id: `h-${Date.now()}`,
-              action: 'Application submitted (Demo mode)',
+              action: feeRequired
+                ? 'Application & payment proof submitted'
+                : 'Application submitted',
               date: today,
               by: 'Student Application Form',
             },
           ],
         };
 
+        let finalRecord = localPayload;
+
+        if (!API_CONFIG.useMockApi) {
+          try {
+            const res = await apiRequest<{ data: SubmittedApplication }>('/applications', {
+              method: 'POST',
+              body: JSON.stringify(localPayload),
+            });
+            if (res.data) {
+              finalRecord = res.data;
+            }
+          } catch (err) {
+            if (err instanceof ApiError && err.status !== 0 && err.status < 500) {
+              throw err;
+            }
+            // Offline fallback stores locally
+          }
+        }
+
         set((state) => ({
-          submittedApplications: [created, ...state.submittedApplications],
+          submittedApplications: [finalRecord, ...state.submittedApplications],
+          lastSubmittedApp: finalRecord,
+          draftStep: 8,
+          recentSubmissions: [
+            {
+              referenceNumber: finalRecord.referenceNumber,
+              phone: finalRecord.personal.phone,
+              fullName: finalRecord.personal.fullName,
+              submittedAt: finalRecord.submittedAt,
+            },
+            ...state.recentSubmissions.filter(
+              (r) => r.referenceNumber !== finalRecord.referenceNumber,
+            ),
+          ].slice(0, 5),
         }));
 
         get().pushToast({
-          title: 'Application submitted (Demo Mode)',
-          description: `Reference: ${refNum}`,
+          title: 'Application submitted successfully',
+          description: `Reference ID: ${finalRecord.referenceNumber}`,
           variant: 'success',
         });
 
-        return created;
+        return finalRecord;
       },
 
       addScholarship: (scholarship) => {
         set((state) => ({ scholarships: [scholarship, ...state.scholarships] }));
+        if (!API_CONFIG.useMockApi && get().adminToken) {
+          apiRequest('/admin/scholarships', {
+            method: 'POST',
+            body: JSON.stringify(scholarship),
+          }).catch(() => {});
+        }
         get().pushToast({
           title: 'Scholarship created',
           description: scholarship.title,
@@ -251,6 +361,12 @@ export const useAppStore = create<AppState>()(
             item.id === id ? { ...item, ...patch } : item,
           ),
         }));
+        if (!API_CONFIG.useMockApi && get().adminToken) {
+          apiRequest(`/admin/scholarships/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify(patch),
+          }).catch(() => {});
+        }
         get().pushToast({ title: 'Scholarship updated', variant: 'success' });
       },
 
@@ -258,6 +374,11 @@ export const useAppStore = create<AppState>()(
         set((state) => ({
           scholarships: state.scholarships.filter((item) => item.id !== id),
         }));
+        if (!API_CONFIG.useMockApi && get().adminToken) {
+          apiRequest(`/admin/scholarships/${encodeURIComponent(id)}`, {
+            method: 'DELETE',
+          }).catch(() => {});
+        }
         get().pushToast({ title: 'Scholarship deleted', variant: 'info' });
       },
 
@@ -288,6 +409,12 @@ export const useAppStore = create<AppState>()(
             };
           }),
         }));
+        if (!API_CONFIG.useMockApi && get().adminToken) {
+          apiRequest(`/admin/applications/${encodeURIComponent(appId)}/review`, {
+            method: 'PATCH',
+            body: JSON.stringify(patch),
+          }).catch(() => {});
+        }
         get().pushToast({
           title: patch.status
             ? `Application marked ${patch.status}`
@@ -325,6 +452,15 @@ export const useAppStore = create<AppState>()(
             };
           }),
         }));
+        if (!API_CONFIG.useMockApi && get().adminToken) {
+          apiRequest(
+            `/admin/applications/${encodeURIComponent(appId)}/documents/${encodeURIComponent(docId)}`,
+            {
+              method: 'PATCH',
+              body: JSON.stringify({ status, rejectionReason }),
+            },
+          ).catch(() => {});
+        }
         get().pushToast({
           title: `Document ${status}`,
           variant: status === 'Verified' ? 'success' : 'warning',
@@ -356,6 +492,12 @@ export const useAppStore = create<AppState>()(
             };
           }),
         }));
+        if (!API_CONFIG.useMockApi && get().adminToken) {
+          apiRequest(`/admin/applications/${encodeURIComponent(appId)}/payment`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status, rejectionReason }),
+          }).catch(() => {});
+        }
         get().pushToast({
           title: `Payment status updated to ${status}`,
           variant: status === 'Paid' ? 'success' : 'warning',
@@ -366,27 +508,43 @@ export const useAppStore = create<AppState>()(
         set((state) => ({
           adminSettings: { ...state.adminSettings, ...patch },
         }));
+        if (!API_CONFIG.useMockApi && get().adminToken) {
+          apiRequest('/admin/settings', {
+            method: 'PUT',
+            body: JSON.stringify(patch),
+          }).catch(() => {});
+        }
         get().pushToast({
-          title: 'Admin settings saved',
+          title: 'Settings saved',
           variant: 'success',
         });
       },
 
-      setAdminAuthenticated: (authed) => set({ adminAuthenticated: authed }),
+      setAdminAuthenticated: (authed, token = null) => {
+        setAuthToken(authed ? token : null);
+        set({
+          adminAuthenticated: authed,
+          adminToken: authed ? token : null,
+        });
+      },
 
       addContactInquiry: (inquiry) => {
+        const item: ContactInquiry = {
+          ...inquiry,
+          id: `inq-${Date.now()}`,
+          createdAt: new Date().toISOString().slice(0, 10),
+        };
         set((state) => ({
-          contactInquiries: [
-            {
-              ...inquiry,
-              id: `inq-${Date.now()}`,
-              createdAt: new Date().toISOString().slice(0, 10),
-            },
-            ...state.contactInquiries,
-          ],
+          contactInquiries: [item, ...state.contactInquiries],
         }));
+        if (!API_CONFIG.useMockApi) {
+          apiRequest('/contact', {
+            method: 'POST',
+            body: JSON.stringify(inquiry),
+          }).catch(() => {});
+        }
         get().pushToast({
-          title: 'Message received (Demo)',
+          title: 'Message received',
           description: 'We will review your inquiry soon.',
           variant: 'success',
         });
@@ -409,15 +567,24 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'scholar-motive-white-v2',
+      name: 'scholar-motive-storage-v3',
       partialize: (state) => ({
         scholarships: state.scholarships,
         submittedApplications: state.submittedApplications,
         applicationDraft: state.applicationDraft,
+        draftStep: state.draftStep,
+        lastSubmittedApp: state.lastSubmittedApp,
+        recentSubmissions: state.recentSubmissions,
         adminSettings: state.adminSettings,
         adminAuthenticated: state.adminAuthenticated,
+        adminToken: state.adminToken,
         contactInquiries: state.contactInquiries,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.adminToken) {
+          setAuthToken(state.adminToken);
+        }
+      },
     },
   ),
 );

@@ -60,7 +60,7 @@ export function ScholarshipFormModal({
       scholarshipType: 'Merit-based',
       status: 'Open',
       classLevels: ['Class 11', 'Class 12'],
-      awardAmount: 'PKR 3,500/month (Demo)',
+      awardAmount: 'PKR 3,500/month',
       minPercentage: 75,
       deadline: '2027-02-15',
       academicRequirementNote: 'Minimum 75% marks in previous exam',
@@ -97,14 +97,14 @@ export function ScholarshipFormModal({
         scholarshipType: 'Merit-based',
         status: 'Open',
         classLevels: ['Class 9', 'Class 10'],
-        awardAmount: 'PKR 20,000 Annual Grant (Demo)',
+        awardAmount: 'PKR 20,000 Annual Grant',
         minPercentage: 75,
         deadline: '2027-02-20',
         academicRequirementNote: '75%+ marks in previous annual exam',
         financialCriteriaNote: 'Configurable per scholarship',
-        collectSupportInfo: false,
-        paymentRequired: false,
-        applicationFeePkr: 0,
+        collectSupportInfo: true,
+        paymentRequired: true,
+        applicationFeePkr: 250,
         description: '',
       });
       setDocList([
@@ -170,7 +170,7 @@ export function ScholarshipFormModal({
             ? ['familyIncomeRange', 'guardianOccupation', 'dependentsCount', 'financialSupportNeed']
             : [],
           requiredDocuments: docList,
-          isDemoData: true,
+          isDemoData: false,
           createdAt: new Date().toISOString().slice(0, 10),
         };
 

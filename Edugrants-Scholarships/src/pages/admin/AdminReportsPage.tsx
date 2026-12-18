@@ -54,7 +54,7 @@ export function AdminReportsPage() {
   return (
     <AdminLayout
       title="Reports & Analytics"
-      subtitle="Applications by class, status, marks performance, and payment statuses (Demo)."
+      subtitle="Applications by class, status, marks performance, and payment verification summary."
     >
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -73,7 +73,7 @@ export function AdminReportsPage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <MonthlyBarChart
-            title="Applications by Class (Demo)"
+            title="Applications by Class"
             subtitle="Class 9, 10, 11, and 12 counts"
             data={CLASS_DISTRIBUTION_METRICS}
           />

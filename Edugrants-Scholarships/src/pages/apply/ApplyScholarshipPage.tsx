@@ -4,7 +4,9 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Copy,
   CreditCard,
   Eye,
   FileText,
@@ -12,9 +14,11 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  UserPlus,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -22,45 +26,56 @@ import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { useAppStore } from '@/store/useAppStore';
-import type { SubmittedApplication, UploadedApplicationDoc } from '@/types/application';
+import type { UploadedApplicationDoc } from '@/types/application';
 import type {
   ClassLevel,
   DocumentCategory,
   ScholarshipDocumentRequirement,
 } from '@/types/scholarship';
 import { cn } from '@/utils/cn';
+import { processPersistentUpload } from '@/utils/fileStorage';
 import { calculatePercentage } from '@/utils/marks';
 
 const STEP_LABELS = [
   'Personal Info',
-  'Education & Matric',
-  'Academic & Marks',
+  'Class & Matric',
+  'Marks & Academic',
   'Support Info',
   'Documents',
   'Review',
-  'Payment',
+  'Payment Proof',
   'Confirmation',
 ];
 
+const CLASS_DISPLAY: Record<ClassLevel, string> = {
+  'Class 9': 'Class 9 (Matric Part I)',
+  'Class 10': 'Class 10 (Matric Part II)',
+  'Class 11': '1st Year (Class 11)',
+  'Class 12': '2nd Year (Class 12)',
+};
+
 export function ApplyScholarshipPage() {
   const [searchParams] = useSearchParams();
-  const [step, setStep] = useState(1);
   const [stepError, setStepError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmNewProfile, setConfirmNewProfile] = useState(false);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
   const [previewFile, setPreviewFile] = useState<{
     name: string;
     url?: string;
     type?: string;
   } | null>(null);
-  const [submittedRecord, setSubmittedRecord] = useState<SubmittedApplication | null>(
-    null,
-  );
 
   const scholarships = useAppStore((s) => s.scholarships);
   const adminSettings = useAppStore((s) => s.adminSettings);
   const draft = useAppStore((s) => s.applicationDraft);
+  const step = useAppStore((s) => s.draftStep);
+  const submittedRecord = useAppStore((s) => s.lastSubmittedApp);
+  const setStep = useAppStore((s) => s.setDraftStep);
   const updateDraft = useAppStore((s) => s.updateDraft);
   const resetDraft = useAppStore((s) => s.resetDraft);
   const submitApplication = useAppStore((s) => s.submitApplication);
+  const pushToast = useAppStore((s) => s.pushToast);
 
   useEffect(() => {
     const classParam = searchParams.get('class') as ClassLevel | null;
@@ -103,7 +118,39 @@ export function ApplyScholarshipPage() {
   );
   const feeAmount = scholarship?.applicationFeePkr ?? 0;
 
-  const validateAndNext = () => {
+  const hasSavedProgress = Boolean(
+    draft.fullName.trim() ||
+      draft.phone.trim() ||
+      draft.matricInstitutionName.trim() ||
+      draft.obtainedMarks.trim() ||
+      draft.documents.length > 0 ||
+      draft.transactionRef.trim() ||
+      step > 1,
+  );
+
+  const handleCopy = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedText(label);
+      setTimeout(() => setCopiedText(null), 1800);
+    } catch {
+      pushToast({ title: `${label}: ${text}`, variant: 'info' });
+    }
+  };
+
+  const handleStartAnotherProfile = () => {
+    resetDraft();
+    setStepError(null);
+    setConfirmNewProfile(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    pushToast({
+      title: 'Started a fresh application form',
+      description: 'Previous saved draft cleared for the new profile.',
+      variant: 'info',
+    });
+  };
+
+  const validateAndNext = async () => {
     setStepError(null);
     if (step === 1) {
       if (
@@ -187,58 +234,77 @@ export function ApplyScholarshipPage() {
     }
 
     if (step === 7) {
-      if (feeRequired && (!draft.transactionRef.trim() || !draft.paymentProofName)) {
-        setStepError(
-          'Please enter your Transaction / Reference Number and upload payment proof.',
-        );
-        return;
+      if (feeRequired) {
+        if (!draft.transactionRef.trim()) {
+          setStepError('Please enter your Transaction ID (TID).');
+          return;
+        }
+        if (!draft.senderPhone.trim()) {
+          setStepError(
+            'Please enter the Sender Mobile Number used to send the payment.',
+          );
+          return;
+        }
+        if (!draft.senderAccountTitle.trim()) {
+          setStepError(
+            'Please enter the Sender Account Title (account holder name).',
+          );
+          return;
+        }
+        if (!draft.paymentProofName) {
+          setStepError('Please upload a clear screenshot of your payment receipt.');
+          return;
+        }
       }
-      const created = submitApplication();
-      setSubmittedRecord(created);
-      setStep(8);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      setIsSubmitting(true);
+      try {
+        await submitApplication();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        setStepError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to submit application right now. Please try again.',
+        );
+      } finally {
+        setIsSubmitting(false);
+      }
       return;
     }
 
-    setStep((s) => Math.min(8, s + 1));
+    setStep(Math.min(8, step + 1));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleMarksheetUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleMarksheetUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const previewUrl = file.type.startsWith('image/')
-      ? URL.createObjectURL(file)
-      : undefined;
+    const processed = await processPersistentUpload(file);
     updateDraft({
-      marksheetFileName: file.name,
-      marksheetPreviewUrl: previewUrl,
+      marksheetFileName: processed.fileName,
+      marksheetPreviewUrl: processed.previewUrl,
     });
     e.target.value = '';
   };
 
-  const handleDocUpload = (
+  const handleDocUpload = async (
     req: ScholarshipDocumentRequirement,
     e: ChangeEvent<HTMLInputElement>,
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const sizeKb = Math.max(1, Math.round(file.size / 1024));
-    const fileSize =
-      sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
-    const previewUrl = file.type.startsWith('image/')
-      ? URL.createObjectURL(file)
-      : undefined;
+    const processed = await processPersistentUpload(file);
 
     const newDoc: UploadedApplicationDoc = {
       id: `up-${Date.now()}`,
       category: req.category,
       label: req.label,
       requirement: req.requirement,
-      fileName: file.name,
-      fileSize,
-      fileType: file.type || 'application/pdf',
-      previewUrl,
+      fileName: processed.fileName,
+      fileSize: processed.fileSize,
+      fileType: processed.fileType,
+      previewUrl: processed.previewUrl,
       status: 'Uploaded',
     };
 
@@ -256,26 +322,53 @@ export function ApplyScholarshipPage() {
     });
   };
 
-  const handlePaymentProofUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handlePaymentProofUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const previewUrl = file.type.startsWith('image/')
-      ? URL.createObjectURL(file)
-      : undefined;
+    const processed = await processPersistentUpload(file);
     updateDraft({
-      paymentProofName: file.name,
-      paymentProofPreviewUrl: previewUrl,
+      paymentProofName: processed.fileName,
+      paymentProofPreviewUrl: processed.previewUrl,
     });
     e.target.value = '';
   };
 
   return (
     <PublicLayout>
-      {/* Clean White Stepper Header */}
-      <section className="border-b border-[#E2E8F0] bg-[#FFFFFF] py-8">
+      {/* Top Stepper Header with Persistent Progress & Fill Another Profile */}
+      <section className="border-b border-[#E2E8F0] bg-[#FFFFFF] py-6 sm:py-8">
         <div className="mx-auto max-w-2xl px-4">
+          {/* Top Utility Bar: Auto-saved indicator + Fill Another Profile */}
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE7F9] bg-[#F8FBFF] px-3.5 py-2.5">
+            <div className="flex items-center gap-2 text-xs font-semibold text-[#0B1F56]">
+              <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
+              <span>
+                {step === 8
+                  ? 'Application Submitted & Saved'
+                  : hasSavedProgress
+                    ? 'Progress & files auto-saved'
+                    : 'Auto-saves as you type'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (hasSavedProgress && step < 8) {
+                  setConfirmNewProfile(true);
+                } else {
+                  handleStartAnotherProfile();
+                }
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold text-[#0B1F56] shadow-2xs transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+            >
+              <UserPlus className="h-3.5 w-3.5 text-[#1D4ED8]" />
+              <span>Fill Another Profile</span>
+            </button>
+          </div>
+
           <div className="flex items-center justify-between gap-2">
-            <span className="rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1 text-xs font-semibold text-[#1D4ED8]">
+            <span className="rounded-full border border-[#DCE7F9] bg-[#EFF6FF] px-3 py-1 text-xs font-bold text-[#1D4ED8]">
               Step {step} of 8 · {STEP_LABELS[step - 1]}
             </span>
             <span className="text-xs font-semibold text-[#64748B]">
@@ -283,7 +376,7 @@ export function ApplyScholarshipPage() {
             </span>
           </div>
 
-          <h1 className="mt-3 text-2xl font-extrabold text-[#102A43] sm:text-3xl">
+          <h1 className="mt-3 font-[var(--font-heading)] text-2xl font-bold text-[#0F172A] sm:text-3xl">
             Scholarship Application
           </h1>
 
@@ -314,7 +407,7 @@ export function ApplyScholarshipPage() {
                   }}
                   title={label}
                   className={cn(
-                    'h-1.5 rounded-full transition-all',
+                    'h-2 rounded-full transition-all',
                     isCurrent
                       ? 'bg-[#FFC928]'
                       : isDone
@@ -328,19 +421,19 @@ export function ApplyScholarshipPage() {
         </div>
       </section>
 
-      {/* Main Single-Column White Application Card */}
-      <section className="mx-auto max-w-2xl bg-[#FFFFFF] px-4 py-8 pb-28 sm:pb-14">
-        <Card padding="lg">
+      {/* Main Single-Column Application Card */}
+      <section className="mx-auto max-w-2xl bg-[#FFFFFF] px-3 py-6 pb-28 sm:px-4 sm:py-8 sm:pb-14">
+        <Card padding="lg" className="p-5 sm:p-8">
           {step === 1 && (
-            <div className="mb-6 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+            <div className="mb-6 rounded-2xl border border-[#DCE7F9] bg-[#F8FBFF] p-4">
               <Select
-                label="Select Scholarship Program (Classes 9–12)"
+                label="Select Scholarship Program (Classes 9–12 Only)"
                 value={draft.scholarshipId}
                 onChange={(e) =>
                   updateDraft({ scholarshipId: e.target.value, documents: [] })
                 }
                 options={scholarships.map((s) => ({
-                  label: `${s.title} (${s.classLevels.join(', ')})`,
+                  label: `${s.title}`,
                   value: s.id,
                 }))}
               />
@@ -348,9 +441,9 @@ export function ApplyScholarshipPage() {
                 <div className="mt-3 flex flex-wrap gap-2 text-xs text-[#64748B]">
                   <Badge variant="blue">{scholarship.scholarshipType}</Badge>
                   <Badge variant="sky">Min {scholarship.minPercentage}%</Badge>
-                  <Badge variant={scholarship.paymentRequired ? 'yellow' : 'success'}>
-                    {scholarship.paymentRequired && scholarship.applicationFeePkr > 0
-                      ? `Fee: PKR ${scholarship.applicationFeePkr}`
+                  <Badge variant={feeRequired ? 'yellow' : 'success'}>
+                    {feeRequired
+                      ? `Processing Fee: PKR ${scholarship.applicationFeePkr}`
                       : 'No Application Fee'}
                   </Badge>
                 </div>
@@ -378,7 +471,7 @@ export function ApplyScholarshipPage() {
               {step === 1 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#102A43]">
+                    <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
                       Step 1 — Personal Information
                     </h2>
                     <p className="text-xs text-[#64748B]">
@@ -400,7 +493,7 @@ export function ApplyScholarshipPage() {
                       onChange={(e) => updateDraft({ dateOfBirth: e.target.value })}
                     />
                     <Select
-                      label="Gender (where relevant)"
+                      label="Gender"
                       value={draft.gender}
                       onChange={(e) =>
                         updateDraft({
@@ -417,7 +510,8 @@ export function ApplyScholarshipPage() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Input
-                      label="Phone Number *"
+                      label="Student Mobile Number *"
+                      type="tel"
                       placeholder="03XX-XXXXXXX"
                       value={draft.phone}
                       onChange={(e) => updateDraft({ phone: e.target.value })}
@@ -446,13 +540,14 @@ export function ApplyScholarshipPage() {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Input
-                      label="Guardian / Parent Name *"
+                      label="Guardian / Father Name *"
                       placeholder="e.g., Tariq Mahmood"
                       value={draft.guardianName}
                       onChange={(e) => updateDraft({ guardianName: e.target.value })}
                     />
                     <Input
-                      label="Guardian Phone Number *"
+                      label="Guardian Mobile Number *"
+                      type="tel"
                       placeholder="03XX-XXXXXXX"
                       value={draft.guardianPhone}
                       onChange={(e) => updateDraft({ guardianPhone: e.target.value })}
@@ -461,37 +556,37 @@ export function ApplyScholarshipPage() {
                 </>
               )}
 
-              {/* STEP 2 — EDUCATIONAL CLASS & MATRIC HISTORY (NO DIRECTORY) */}
+              {/* STEP 2 — EDUCATIONAL CLASS & MATRIC HISTORY */}
               {step === 2 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#102A43]">
-                      Step 2 — Class &amp; Matric Educational History
+                    <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
+                      Step 2 — Class &amp; Educational History
                     </h2>
                     <p className="text-xs text-[#64748B]">
-                      Select your current class (9–12) and type the school or college
-                      name where you completed Matric.
+                      Scholarships are strictly for Class 9, Class 10, 1st Year, and 2nd
+                      Year students.
                     </p>
                   </div>
 
                   <Select
-                    label="Current Class (9–12 only) *"
+                    label="Current Class (9th, 10th, 1st Year, 2nd Year Only) *"
                     value={draft.currentClass}
                     onChange={(e) =>
                       updateDraft({ currentClass: e.target.value as ClassLevel })
                     }
                     options={[
-                      { label: 'Class 9', value: 'Class 9' },
-                      { label: 'Class 10', value: 'Class 10' },
-                      { label: 'Class 11', value: 'Class 11' },
-                      { label: 'Class 12', value: 'Class 12' },
+                      { label: 'Class 9 (Matric Part I)', value: 'Class 9' },
+                      { label: 'Class 10 (Matric Part II)', value: 'Class 10' },
+                      { label: '1st Year (Class 11)', value: 'Class 11' },
+                      { label: '2nd Year (Class 12)', value: 'Class 12' },
                     ]}
                   />
 
                   <Input
-                    label="Matric Completed From (School/College Name) *"
-                    placeholder="Type your Matric school or college name manually"
-                    hint="Enter this for educational history only (e.g., Govt. High School No. 1 D.I. Khan)."
+                    label="School / College Name (or Matric Completed From) *"
+                    placeholder="Type your school or college name"
+                    hint="e.g., Govt. High School No. 1 D.I. Khan"
                     value={draft.matricInstitutionName}
                     onChange={(e) =>
                       updateDraft({ matricInstitutionName: e.target.value })
@@ -515,7 +610,7 @@ export function ApplyScholarshipPage() {
                   </div>
 
                   <Input
-                    label="Roll Number (if relevant)"
+                    label="Roll Number (if available)"
                     placeholder="e.g., 412890"
                     value={draft.rollNumber}
                     onChange={(e) => updateDraft({ rollNumber: e.target.value })}
@@ -527,7 +622,7 @@ export function ApplyScholarshipPage() {
               {step === 3 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#102A43]">
+                    <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
                       Step 3 — Academic Information &amp; Marks
                     </h2>
                     <p className="text-xs text-[#64748B]">
@@ -550,13 +645,14 @@ export function ApplyScholarshipPage() {
                       options={[
                         { label: 'Class 8', value: 'Class 8' },
                         { label: 'Class 9', value: 'Class 9' },
-                        { label: 'Class 10', value: 'Class 10' },
-                        { label: 'Class 11', value: 'Class 11' },
+                        { label: 'Class 10 (Matric)', value: 'Class 10' },
+                        { label: '1st Year (Class 11)', value: 'Class 11' },
                       ]}
                     />
                     <Input
                       label="Total Marks *"
                       type="number"
+                      inputMode="numeric"
                       placeholder="1100"
                       value={draft.totalMarks}
                       onChange={(e) => updateDraft({ totalMarks: e.target.value })}
@@ -564,6 +660,7 @@ export function ApplyScholarshipPage() {
                     <Input
                       label="Obtained Marks *"
                       type="number"
+                      inputMode="numeric"
                       placeholder="850"
                       value={draft.obtainedMarks}
                       onChange={(e) =>
@@ -572,12 +669,12 @@ export function ApplyScholarshipPage() {
                     />
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE7F9] bg-[#F8FBFF] p-4">
                     <div>
                       <p className="text-xs font-semibold text-[#64748B]">
                         Auto-Calculated Percentage
                       </p>
-                      <p className="text-2xl font-extrabold text-[#1D4ED8]">
+                      <p className="font-[var(--font-heading)] text-2xl font-bold text-[#1D4ED8]">
                         {livePercentage}%
                       </p>
                     </div>
@@ -585,7 +682,7 @@ export function ApplyScholarshipPage() {
                       <div className="text-right text-xs">
                         <p className="text-[#64748B]">
                           Program Minimum:{' '}
-                          <strong className="text-[#102A43]">
+                          <strong className="text-[#0B1F56]">
                             {scholarship.minPercentage}%
                           </strong>
                         </p>
@@ -608,7 +705,7 @@ export function ApplyScholarshipPage() {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Input
-                      label="Grade (where applicable)"
+                      label="Grade (optional)"
                       placeholder="e.g., A1, A, B+"
                       value={draft.grade}
                       onChange={(e) => updateDraft({ grade: e.target.value })}
@@ -624,13 +721,13 @@ export function ApplyScholarshipPage() {
                   <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="text-sm font-bold text-[#102A43]">
-                          Upload Previous Marksheet (Demo)
+                        <p className="text-sm font-bold text-[#0B1F56]">
+                          Upload Previous Marksheet / Result Card
                         </p>
                         <p className="text-xs text-[#64748B]">
                           {draft.marksheetFileName
-                            ? `Uploaded: ${draft.marksheetFileName}`
-                            : 'Optional here or attach in Step 5 Documents'}
+                            ? `Saved: ${draft.marksheetFileName}`
+                            : 'Optional here or upload in Step 5 Documents'}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -656,7 +753,7 @@ export function ApplyScholarshipPage() {
                           </span>
                           <input
                             type="file"
-                            accept=".pdf,.png,.jpg,.jpeg"
+                            accept=".pdf,.png,.jpg,.jpeg,.webp"
                             onChange={handleMarksheetUpload}
                             className="hidden"
                           />
@@ -671,11 +768,11 @@ export function ApplyScholarshipPage() {
               {step === 4 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#102A43]">
-                      Step 4 — Support Information
+                    <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
+                      Step 4 — Family &amp; Support Information
                     </h2>
                     <p className="text-xs text-[#64748B]">
-                      Fields shown below depend on your selected scholarship program.
+                      Fields shown below help evaluate financial need where applicable.
                     </p>
                   </div>
 
@@ -694,10 +791,22 @@ export function ApplyScholarshipPage() {
                         updateDraft({ familyIncomeRange: e.target.value })
                       }
                       options={[
-                        { label: 'Under PKR 25,000 / month', value: 'Under PKR 25,000 / month' },
-                        { label: 'PKR 25,000 – 45,000 / month', value: 'PKR 25,000 – 45,000 / month' },
-                        { label: 'PKR 45,000 – 75,000 / month', value: 'PKR 45,000 – 75,000 / month' },
-                        { label: 'Above PKR 75,000 / month', value: 'Above PKR 75,000 / month' },
+                        {
+                          label: 'Under PKR 25,000 / month',
+                          value: 'Under PKR 25,000 / month',
+                        },
+                        {
+                          label: 'PKR 25,000 – 45,000 / month',
+                          value: 'PKR 25,000 – 45,000 / month',
+                        },
+                        {
+                          label: 'PKR 45,000 – 75,000 / month',
+                          value: 'PKR 45,000 – 75,000 / month',
+                        },
+                        {
+                          label: 'Above PKR 75,000 / month',
+                          value: 'Above PKR 75,000 / month',
+                        },
                       ]}
                     />
                     <Input
@@ -715,6 +824,7 @@ export function ApplyScholarshipPage() {
                     <Input
                       label="Number of Dependents"
                       type="number"
+                      inputMode="numeric"
                       placeholder="e.g., 5"
                       value={draft.dependentsCount}
                       onChange={(e) =>
@@ -737,11 +847,11 @@ export function ApplyScholarshipPage() {
               {step === 5 && scholarship && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#102A43]">
-                      Step 5 — Documents Upload (Demo)
+                    <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
+                      Step 5 — Upload Documents
                     </h2>
                     <p className="text-xs text-[#64748B]">
-                      Configured dynamically for <strong>{scholarship.title}</strong>.
+                      All uploaded documents stay saved automatically while you finish.
                     </p>
                   </div>
 
@@ -767,12 +877,12 @@ export function ApplyScholarshipPage() {
                                 {req.requirement}
                               </Badge>
                               <Badge variant={uploaded ? 'success' : 'yellow'}>
-                                {uploaded ? 'Uploaded' : 'Not Uploaded'}
+                                {uploaded ? 'Uploaded & Saved' : 'Pending'}
                               </Badge>
                             </div>
                           </div>
 
-                          <p className="mt-2 text-sm font-bold text-[#102A43]">
+                          <p className="mt-2 text-sm font-bold text-[#0B1F56]">
                             {req.label}
                           </p>
                           {req.note && (
@@ -780,10 +890,15 @@ export function ApplyScholarshipPage() {
                           )}
 
                           {uploaded && (
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-2 text-xs">
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs">
                               <span className="flex items-center gap-2 font-medium text-[#0F172A]">
-                                <FileText className="h-4 w-4 text-[#1D4ED8]" />
-                                {uploaded.fileName} ({uploaded.fileSize})
+                                <FileText className="h-4 w-4 shrink-0 text-[#1D4ED8]" />
+                                <span className="truncate max-w-[180px] sm:max-w-[280px]">
+                                  {uploaded.fileName}
+                                </span>{' '}
+                                <span className="text-[#64748B]">
+                                  ({uploaded.fileSize})
+                                </span>
                               </span>
                               <div className="flex items-center gap-1.5">
                                 <button
@@ -795,7 +910,7 @@ export function ApplyScholarshipPage() {
                                       type: uploaded.fileType,
                                     })
                                   }
-                                  className="cursor-pointer rounded-lg px-2 py-1 font-semibold text-[#1D4ED8] hover:bg-[#F8FAFC]"
+                                  className="cursor-pointer rounded-lg px-2 py-1 font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF]"
                                 >
                                   Preview
                                 </button>
@@ -812,12 +927,12 @@ export function ApplyScholarshipPage() {
                           )}
 
                           <div className="mt-3">
-                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#102A43] transition hover:border-[#1D4ED8]">
+                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-4 text-xs font-semibold text-[#0B1F56] transition hover:border-[#1D4ED8]">
                               <Upload className="h-3.5 w-3.5 text-[#1D4ED8]" />
                               <span>{uploaded ? 'Replace File' : 'Upload File'}</span>
                               <input
                                 type="file"
-                                accept=".pdf,.png,.jpg,.jpeg"
+                                accept=".pdf,.png,.jpg,.jpeg,.webp"
                                 onChange={(e) => handleDocUpload(req, e)}
                                 className="hidden"
                               />
@@ -834,12 +949,12 @@ export function ApplyScholarshipPage() {
               {step === 6 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#102A43]">
+                    <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
                       Step 6 — Review Application
                     </h2>
                     <p className="text-xs text-[#64748B]">
-                      Review every section carefully. Tap Edit on any section to
-                      make changes.
+                      Review every section carefully. Tap Edit on any section without
+                      losing your data.
                     </p>
                   </div>
 
@@ -855,11 +970,11 @@ export function ApplyScholarshipPage() {
                         ],
                       },
                       {
-                        title: 'Class & Matric History',
+                        title: 'Class & School History',
                         targetStep: 2,
                         lines: [
-                          `Current Class: ${draft.currentClass} · ${draft.board}`,
-                          `Matric Completed From: ${draft.matricInstitutionName}`,
+                          `Class: ${CLASS_DISPLAY[draft.currentClass]} · ${draft.board}`,
+                          `School/College: ${draft.matricInstitutionName}`,
                         ],
                       },
                       {
@@ -900,7 +1015,7 @@ export function ApplyScholarshipPage() {
                           <button
                             type="button"
                             onClick={() => setStep(block.targetStep)}
-                            className="cursor-pointer text-xs font-semibold text-[#102A43] hover:text-[#1D4ED8] hover:underline"
+                            className="cursor-pointer text-xs font-semibold text-[#0B1F56] hover:text-[#1D4ED8] hover:underline"
                           >
                             Edit
                           </button>
@@ -914,7 +1029,7 @@ export function ApplyScholarshipPage() {
                     ))}
                   </div>
 
-                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs font-medium text-[#102A43]">
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#E2E8F0] bg-[#F8FBFF] p-4 text-xs font-medium text-[#0B1F56]">
                     <input
                       type="checkbox"
                       checked={draft.confirmedReview}
@@ -924,42 +1039,43 @@ export function ApplyScholarshipPage() {
                       className="mt-0.5 h-4 w-4 rounded border-[#CBD5E1] text-[#1D4ED8]"
                     />
                     <span>
-                      I confirm that I have reviewed my personal, educational, marks,
-                      and document information above before proceeding.
+                      I confirm that all personal, educational, marks, and uploaded
+                      document details above are accurate and complete.
                     </span>
                   </label>
                 </>
               )}
 
-              {/* STEP 7 — PAYMENT */}
+              {/* STEP 7 — PAYMENT PROOF SUBMISSION */}
               {step === 7 && (
                 <>
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#102A43]">
-                      Step 7 — Application Payment (Demo)
+                    <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
+                      Step 7 — Application Fee &amp; Payment Proof
                     </h2>
                     <p className="text-xs text-[#64748B]">
-                      Fee rules and payment instructions are configurable by Admin.
+                      Send the fee to our official account and enter your Transaction ID,
+                      Mobile Number, Account Title, and Screenshot below.
                     </p>
                   </div>
 
                   {!feeRequired ? (
                     <div className="space-y-3 rounded-2xl border border-[#16A34A]/35 bg-[#16A34A]/10 p-5 text-center">
                       <CheckCircle2 className="mx-auto h-9 w-9 text-[#16A34A]" />
-                      <h3 className="text-base font-extrabold text-[#102A43]">
-                        No Payment Required
+                      <h3 className="text-base font-extrabold text-[#0B1F56]">
+                        No Fee Required
                       </h3>
                       <p className="text-xs text-[#334155]">
-                        <strong>{scholarship?.title}</strong> does not require an
-                        application fee. Click below to submit your demo application.
+                        <strong>{scholarship?.title}</strong> has no processing fee.
+                        Tap below to submit your application.
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      <div className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-sm">
+                      <div className="space-y-2 rounded-2xl border border-[#DCE7F9] bg-[#F8FBFF] p-4 text-sm">
                         <div className="flex justify-between gap-2">
-                          <span className="text-[#64748B]">Scholarship</span>
-                          <span className="text-right font-bold text-[#102A43]">
+                          <span className="text-[#64748B]">Program</span>
+                          <span className="text-right font-bold text-[#0B1F56]">
                             {scholarship?.title}
                           </span>
                         </div>
@@ -970,17 +1086,17 @@ export function ApplyScholarshipPage() {
                           </span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-[#64748B]">Payment Status</span>
-                          <Badge variant="yellow">Pending Verification (Demo)</Badge>
+                          <span className="text-[#64748B]">Verification</span>
+                          <Badge variant="yellow">Admin Verified After Submit</Badge>
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-[#FFC928]/60 bg-[#FFC928]/15 p-3.5 text-xs text-[#102A43]">
+                      <div className="rounded-xl border border-[#FFC928]/60 bg-[#FFC928]/15 p-3.5 text-xs leading-relaxed text-[#0B1F56]">
                         {adminSettings.globalPaymentInstructions}
                       </div>
 
                       <Select
-                        label="Select Payment Method *"
+                        label="Payment Method Used *"
                         value={draft.paymentMethod}
                         onChange={(e) =>
                           updateDraft({ paymentMethod: e.target.value })
@@ -992,119 +1108,233 @@ export function ApplyScholarshipPage() {
                       />
 
                       {selectedPaymentMethodObj && (
-                        <div className="space-y-1 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs">
-                          <p className="font-bold text-[#102A43]">
+                        <div className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-xs">
+                          <p className="font-bold text-[#0B1F56]">
                             <CreditCard className="mr-1.5 inline h-4 w-4 text-[#1D4ED8]" />
-                            {selectedPaymentMethodObj.name} Instructions
+                            Send PKR {feeAmount} to {selectedPaymentMethodObj.name}
                           </p>
                           <p className="text-[#334155]">
-                            Title:{' '}
-                            <strong>{selectedPaymentMethodObj.accountTitle}</strong>
-                          </p>
-                          <p className="text-[#334155]">
-                            Account / Number:{' '}
-                            <strong className="text-[#102A43]">
-                              {selectedPaymentMethodObj.accountNumber}
+                            Account Title:{' '}
+                            <strong className="text-[#0B1F56]">
+                              {selectedPaymentMethodObj.accountTitle}
                             </strong>
                           </p>
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F8FAFC] px-3 py-2">
+                            <span className="text-[#334155]">
+                              Account / Number:{' '}
+                              <strong className="font-mono text-sm text-[#0B1F56]">
+                                {selectedPaymentMethodObj.accountNumber}
+                              </strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleCopy(
+                                  selectedPaymentMethodObj.accountNumber,
+                                  'Account Number',
+                                )
+                              }
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1 text-[11px] font-bold text-[#1D4ED8] hover:border-[#1D4ED8]"
+                            >
+                              {copiedText === 'Account Number' ? (
+                                <>
+                                  <Check className="h-3 w-3 text-[#16A34A]" />
+                                  <span>Copied</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="h-3 w-3" />
+                                  <span>Copy</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
                           <p className="text-[#64748B]">
                             {selectedPaymentMethodObj.instructions}
                           </p>
                         </div>
                       )}
 
-                      <Input
-                        label="Transaction / Reference Number (TID) *"
-                        placeholder="e.g., EP-98234120"
-                        value={draft.transactionRef}
-                        onChange={(e) =>
-                          updateDraft({ transactionRef: e.target.value })
-                        }
-                      />
+                      {/* Required Student Payment Proof Fields */}
+                      <div className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+                        <p className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
+                          Your Payment Details
+                        </p>
 
-                      <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div>
-                            <p className="text-sm font-bold text-[#102A43]">
-                              Upload Payment Proof *
-                            </p>
-                            <p className="text-xs text-[#64748B]">
-                              {draft.paymentProofName
-                                ? `Uploaded: ${draft.paymentProofName}`
-                                : 'Attach screenshot or receipt photo (Demo only)'}
-                            </p>
+                        <Input
+                          label="Transaction ID (TID / Reference Number) *"
+                          placeholder="e.g., 34892019283 or EP-98234120"
+                          value={draft.transactionRef}
+                          onChange={(e) =>
+                            updateDraft({ transactionRef: e.target.value })
+                          }
+                        />
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <Input
+                            label="Sender Mobile Number *"
+                            type="tel"
+                            placeholder="03XX-XXXXXXX"
+                            hint="Number you sent payment from"
+                            value={draft.senderPhone}
+                            onChange={(e) =>
+                              updateDraft({ senderPhone: e.target.value })
+                            }
+                          />
+                          <Input
+                            label="Sender Account Title *"
+                            placeholder="e.g., Tariq Mahmood"
+                            hint="Name on your Easypaisa/JazzCash/Bank account"
+                            value={draft.senderAccountTitle}
+                            onChange={(e) =>
+                              updateDraft({ senderAccountTitle: e.target.value })
+                            }
+                          />
+                        </div>
+
+                        <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                              <p className="text-sm font-bold text-[#0B1F56]">
+                                Upload Payment Screenshot *
+                              </p>
+                              <p className="text-xs text-[#64748B]">
+                                {draft.paymentProofName
+                                  ? `Attached: ${draft.paymentProofName}`
+                                  : 'Attach clear screenshot showing TID & amount'}
+                              </p>
+                            </div>
+                            <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#1D4ED8] px-4 text-xs font-semibold text-white shadow-xs">
+                              <Upload className="h-3.5 w-3.5" />
+                              <span>
+                                {draft.paymentProofName
+                                  ? 'Replace Screenshot'
+                                  : 'Upload Screenshot'}
+                              </span>
+                              <input
+                                type="file"
+                                accept="image/*,.pdf"
+                                onChange={handlePaymentProofUpload}
+                                className="hidden"
+                              />
+                            </label>
                           </div>
-                          <label className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-[#1D4ED8] px-4 text-xs font-semibold text-white">
-                            <Upload className="h-3.5 w-3.5" />
-                            <span>
-                              {draft.paymentProofName ? 'Replace' : 'Upload Proof'}
-                            </span>
-                            <input
-                              type="file"
-                              accept=".pdf,.png,.jpg,.jpeg"
-                              onChange={handlePaymentProofUpload}
-                              className="hidden"
-                            />
-                          </label>
+
+                          {draft.paymentProofPreviewUrl && (
+                            <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white p-2.5">
+                              <img
+                                src={draft.paymentProofPreviewUrl}
+                                alt="Payment screenshot preview"
+                                className="h-16 w-16 rounded-lg border border-[#E2E8F0] object-cover"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-xs font-bold text-[#0B1F56]">
+                                  {draft.paymentProofName}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewFile({
+                                      name: draft.paymentProofName,
+                                      url: draft.paymentProofPreviewUrl,
+                                    })
+                                  }
+                                  className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                  <span>View Full Screenshot</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
-
-                      <p className="text-[11px] text-[#64748B]">
-                        Frontend Demo Note: No real money is charged and payment is
-                        marked <strong>Pending Verification</strong> until backend &amp;
-                        admin confirmation.
-                      </p>
                     </div>
                   )}
                 </>
               )}
 
-              {/* STEP 8 — APPLICATION SUBMISSION CONFIRMATION */}
+              {/* STEP 8 — FINAL CONFIRMATION PAGE */}
               {step === 8 && submittedRecord && (
                 <div className="space-y-5 py-2 text-center">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#16A34A]/15 text-[#16A34A]">
-                    <ShieldCheck className="h-8 w-8" />
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#16A34A]/15 text-[#16A34A]">
+                    <ShieldCheck className="h-9 w-9" />
                   </div>
                   <div>
-                    <Badge variant="yellow">Submission Confirmation (Demo Mode)</Badge>
-                    <h2 className="mt-3 text-2xl font-extrabold text-[#102A43]">
-                      Application Recorded Successfully
+                    <Badge variant="success">Payment &amp; Form Submitted</Badge>
+                    <h2 className="mt-3 font-[var(--font-heading)] text-2xl font-bold text-[#0B1F56]">
+                      Application Confirmed
                     </h2>
-                    <p className="mt-1 text-xs text-[#334155]">
-                      This is a frontend demonstration submission saved locally for
-                      admin review testing.
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#475569]">
+                      Your scholarship application and payment details have been saved.
+                      Admin will verify your payment proof and review your application.
                     </p>
                   </div>
 
-                  <div className="space-y-2.5 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-5 text-left text-sm">
-                    <div className="flex justify-between gap-2">
-                      <span className="text-[#64748B]">Reference Number</span>
-                      <span className="font-mono font-extrabold text-[#1D4ED8]">
-                        {submittedRecord.referenceNumber}
+                  <div className="space-y-2.5 rounded-2xl border border-[#DCE7F9] bg-[#F8FBFF] p-5 text-left text-sm">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2.5">
+                      <span className="text-xs font-semibold text-[#64748B]">
+                        Reference Number
                       </span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-base font-extrabold text-[#1D4ED8]">
+                          {submittedRecord.referenceNumber}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleCopy(
+                              submittedRecord.referenceNumber,
+                              'Reference Number',
+                            )
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#CBD5E1] bg-white px-2 py-1 text-[11px] font-bold text-[#0B1F56]"
+                        >
+                          {copiedText === 'Reference Number' ? (
+                            <Check className="h-3 w-3 text-[#16A34A]" />
+                          ) : (
+                            <Copy className="h-3 w-3" />
+                          )}
+                          <span>
+                            {copiedText === 'Reference Number' ? 'Copied' : 'Copy'}
+                          </span>
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex justify-between gap-2">
+                    <div className="flex justify-between gap-2 text-xs sm:text-sm">
                       <span className="text-[#64748B]">Applicant</span>
-                      <span className="font-bold text-[#102A43]">
+                      <span className="font-bold text-[#0B1F56]">
                         {submittedRecord.personal.fullName} (
-                        {submittedRecord.education.currentClass})
+                        {CLASS_DISPLAY[submittedRecord.education.currentClass]})
                       </span>
                     </div>
-                    <div className="flex justify-between gap-2">
-                      <span className="text-[#64748B]">Matric Completed From</span>
-                      <span className="text-right font-bold text-[#102A43]">
-                        {submittedRecord.education.matricInstitutionName}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-2">
+                    <div className="flex justify-between gap-2 text-xs sm:text-sm">
                       <span className="text-[#64748B]">Marks &amp; %</span>
-                      <span className="font-bold text-[#102A43]">
+                      <span className="font-bold text-[#0B1F56]">
                         {submittedRecord.academic.obtainedMarks}/
                         {submittedRecord.academic.totalMarks} (
                         {submittedRecord.academic.percentage}%)
                       </span>
                     </div>
-                    <div className="flex justify-between gap-2">
+                    {submittedRecord.payment.required && (
+                      <>
+                        <div className="flex justify-between gap-2 text-xs sm:text-sm">
+                          <span className="text-[#64748B]">TID &amp; Method</span>
+                          <span className="font-mono font-bold text-[#0B1F56]">
+                            {submittedRecord.payment.method} ·{' '}
+                            {submittedRecord.payment.transactionRef}
+                          </span>
+                        </div>
+                        <div className="flex justify-between gap-2 text-xs sm:text-sm">
+                          <span className="text-[#64748B]">Sender Title &amp; Mobile</span>
+                          <span className="text-right font-semibold text-[#0B1F56]">
+                            {submittedRecord.payment.senderAccountTitle} (
+                            {submittedRecord.payment.senderPhone})
+                          </span>
+                        </div>
+                      </>
+                    )}
+                    <div className="flex justify-between gap-2 text-xs sm:text-sm">
                       <span className="text-[#64748B]">Payment Status</span>
                       <Badge
                         variant={
@@ -1119,32 +1349,33 @@ export function ApplyScholarshipPage() {
                   </div>
 
                   <div className="space-y-1 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 text-left text-xs text-[#334155]">
-                    <p className="font-bold text-[#102A43]">Next Steps &amp; Support</p>
+                    <p className="font-bold text-[#0B1F56]">How to Check Approval</p>
                     <p>
                       Save your reference number{' '}
-                      <strong>{submittedRecord.referenceNumber}</strong>. You can
-                      check status anytime on the Lookup page using your reference
-                      number and phone number.
+                      <strong>{submittedRecord.referenceNumber}</strong>. Visit the{' '}
+                      <strong>Check Status</strong> page anytime with your Reference
+                      Number and Phone Number to see whether your payment and
+                      scholarship are approved.
                     </p>
-                    <p>
-                      Contact: {adminSettings.contactPhone} ·{' '}
+                    <p className="pt-1 text-[#64748B]">
+                      Helpline: {adminSettings.contactPhone} ·{' '}
                       {adminSettings.contactEmail}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap justify-center gap-3 pt-2">
-                    <Link to="/status">
-                      <Button>Check Status Lookup</Button>
+                  <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-center">
+                    <Link to="/status" className="w-full sm:w-auto">
+                      <Button className="w-full sm:w-auto">
+                        Check Approval Status
+                      </Button>
                     </Link>
                     <Button
                       variant="outline"
-                      onClick={() => {
-                        resetDraft();
-                        setSubmittedRecord(null);
-                        setStep(1);
-                      }}
+                      className="w-full sm:w-auto"
+                      leftIcon={<UserPlus className="h-4 w-4" />}
+                      onClick={handleStartAnotherProfile}
                     >
-                      Start Another Application
+                      Fill Another Profile
                     </Button>
                   </div>
                 </div>
@@ -1156,10 +1387,10 @@ export function ApplyScholarshipPage() {
             <div className="mt-8 hidden items-center justify-between border-t border-[#E2E8F0] pt-5 sm:flex">
               <Button
                 variant="outline"
-                disabled={step === 1}
+                disabled={step === 1 || isSubmitting}
                 onClick={() => {
                   setStepError(null);
-                  setStep((s) => Math.max(1, s - 1));
+                  setStep(Math.max(1, step - 1));
                 }}
                 leftIcon={<ArrowLeft className="h-4 w-4" />}
               >
@@ -1167,7 +1398,8 @@ export function ApplyScholarshipPage() {
               </Button>
               <Button
                 variant={step === 7 ? 'accent' : 'primary'}
-                onClick={validateAndNext}
+                isLoading={isSubmitting}
+                onClick={() => void validateAndNext()}
                 rightIcon={
                   step === 7 ? (
                     <Send className="h-4 w-4" />
@@ -1176,23 +1408,24 @@ export function ApplyScholarshipPage() {
                   )
                 }
               >
-                {step === 7 ? 'Submit Demo Application' : 'Continue'}
+                {step === 7 ? 'Submit Payment & Application' : 'Continue'}
               </Button>
             </div>
           )}
         </Card>
       </section>
 
+      {/* Mobile Sticky Bottom Action Bar */}
       {step < 8 && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-[#FFFFFF]/95 p-3 backdrop-blur-md sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-[#FFFFFF]/95 p-3 shadow-[0_-8px_24px_-12px_rgba(11,31,86,0.12)] backdrop-blur-md sm:hidden">
           <div className="mx-auto flex max-w-2xl items-center gap-3">
             <Button
               variant="outline"
               className="flex-1"
-              disabled={step === 1}
+              disabled={step === 1 || isSubmitting}
               onClick={() => {
                 setStepError(null);
-                setStep((s) => Math.max(1, s - 1));
+                setStep(Math.max(1, step - 1));
               }}
               leftIcon={<ArrowLeft className="h-4 w-4" />}
             >
@@ -1200,8 +1433,9 @@ export function ApplyScholarshipPage() {
             </Button>
             <Button
               variant={step === 7 ? 'accent' : 'primary'}
-              className="flex-[1.6]"
-              onClick={validateAndNext}
+              className="flex-[1.7]"
+              isLoading={isSubmitting}
+              onClick={() => void validateAndNext()}
               rightIcon={
                 step === 7 ? (
                   <Send className="h-4 w-4" />
@@ -1210,11 +1444,20 @@ export function ApplyScholarshipPage() {
                 )
               }
             >
-              {step === 7 ? 'Submit (Demo)' : 'Continue'}
+              {step === 7 ? 'Submit Application' : 'Continue'}
             </Button>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmNewProfile}
+        onClose={() => setConfirmNewProfile(false)}
+        onConfirm={handleStartAnotherProfile}
+        title="Fill another profile?"
+        description="This will clear the currently saved draft fields so you can start a brand new scholarship application for another student."
+        confirmLabel="Start New Form"
+      />
 
       <Modal
         open={previewFile !== null}
@@ -1224,19 +1467,30 @@ export function ApplyScholarshipPage() {
       >
         {previewFile &&
           (previewFile.url ? (
-            <img
-              src={previewFile.url}
-              alt={previewFile.name}
-              className="max-h-80 w-full rounded-xl object-contain"
-            />
+            previewFile.type?.includes('pdf') ||
+            previewFile.name.toLowerCase().endsWith('.pdf') ? (
+              <div className="space-y-3 text-center">
+                <iframe
+                  src={previewFile.url}
+                  title={previewFile.name}
+                  className="h-80 w-full rounded-xl border border-[#E2E8F0]"
+                />
+              </div>
+            ) : (
+              <img
+                src={previewFile.url}
+                alt={previewFile.name}
+                className="max-h-96 w-full rounded-xl object-contain"
+              />
+            )
           ) : (
             <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center">
               <FileText className="mx-auto h-10 w-10 text-[#1D4ED8]" />
-              <p className="mt-2 text-sm font-bold text-[#102A43]">
+              <p className="mt-2 text-sm font-bold text-[#0B1F56]">
                 {previewFile.name}
               </p>
               <p className="text-xs text-[#64748B]">
-                Demo file staged locally ({previewFile.type ?? 'Document'})
+                File attached ({previewFile.type ?? 'Document'})
               </p>
             </div>
           ))}

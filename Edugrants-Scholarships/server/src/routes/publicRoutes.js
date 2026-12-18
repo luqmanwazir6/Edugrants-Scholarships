@@ -1,0 +1,292 @@
+import express from 'express';
+import { uploadMiddleware } from '../middleware/upload.js';
+import { AdminSettingsModel } from '../models/AdminSettings.js';
+import { ApplicationModel } from '../models/Application.js';
+import { ContactInquiryModel } from '../models/ContactInquiry.js';
+import { ScholarshipModel } from '../models/Scholarship.js';
+
+const router = express.Router();
+
+function cleanPhone(value = '') {
+  return String(value).replace(/\D/g, '');
+}
+
+function calcPercentage(obtained, total) {
+  if (!total || total <= 0) return 0;
+  return Number(((obtained / total) * 100).toFixed(2));
+}
+
+async function generateUniqueReference() {
+  const year = new Date().getFullYear();
+  for (let i = 0; i < 8; i++) {
+    const num = Math.floor(1000 + Math.random() * 8999);
+    const ref = `SM-${year}-${num}`;
+    const exists = await ApplicationModel.exists({ referenceNumber: ref });
+    if (!exists) return ref;
+  }
+  return `SM-${year}-${Date.now().toString().slice(-6)}`;
+}
+
+router.get('/health', (_req, res) => {
+  res.json({ status: 'ok', service: 'scholar-motive-api' });
+});
+
+router.get('/scholarships', async (req, res, next) => {
+  try {
+    const { search = '', classLevel, scholarshipType, status } = req.query;
+    const query = {};
+    if (classLevel && classLevel !== 'all') {
+      query.classLevels = classLevel;
+    }
+    if (scholarshipType && scholarshipType !== 'all') {
+      query.scholarshipType = scholarshipType;
+    }
+    if (status && status !== 'all') {
+      query.status = status;
+    }
+    let items = await ScholarshipModel.find(query).sort({ createdAt: -1 }).lean();
+    if (search && String(search).trim()) {
+      const q = String(search).trim().toLowerCase();
+      items = items.filter(
+        (item) =>
+          item.title.toLowerCase().includes(q) ||
+          item.scholarshipType.toLowerCase().includes(q),
+      );
+    }
+    res.json({
+      data: items,
+      meta: {
+        total: items.length,
+        page: 1,
+        pageSize: items.length || 10,
+        totalPages: 1,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/settings/public', async (_req, res, next) => {
+  try {
+    const settings = await AdminSettingsModel.findOne({ key: 'singleton' }).lean();
+    res.json({ data: settings });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/uploads', uploadMiddleware.single('file'), (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({
+      code: 'NO_FILE',
+      message: 'Please attach a valid image or PDF file.',
+    });
+  }
+  const sizeKb = Math.max(1, Math.round(req.file.size / 1024));
+  const fileSize =
+    sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
+  const url = `/uploads/${req.file.filename}`;
+  return res.status(201).json({
+    data: {
+      url,
+      fileName: req.file.originalname,
+      fileSize,
+      fileType: req.file.mimetype,
+    },
+  });
+});
+
+router.post('/applications', async (req, res, next) => {
+  try {
+    const body = req.body || {};
+    const personal = body.personal || {};
+    const education = body.education || {};
+    const academic = body.academic || {};
+    const support = body.support || {};
+    const payment = body.payment || {};
+
+    if (!personal.fullName || !personal.phone || !education.currentClass) {
+      return res.status(400).json({
+        code: 'VALIDATION_ERROR',
+        message: 'Student full name, phone number, and current class are required.',
+      });
+    }
+
+    const allowedClasses = ['Class 9', 'Class 10', 'Class 11', 'Class 12'];
+    if (!allowedClasses.includes(education.currentClass)) {
+      return res.status(400).json({
+        code: 'INVALID_CLASS',
+        message: 'Scholarships are only available for Class 9, 10, 1st Year (11), and 2nd Year (12).',
+      });
+    }
+
+    const scholarship = await ScholarshipModel.findOne({ id: body.scholarshipId }).lean();
+    const settings = await AdminSettingsModel.findOne({ key: 'singleton' }).lean();
+
+    const feeRequired = scholarship
+      ? Boolean(scholarship.paymentRequired && scholarship.applicationFeePkr > 0)
+      : Boolean(settings?.defaultPaymentRequired);
+    const feeAmount = scholarship
+      ? scholarship.applicationFeePkr
+      : settings?.defaultApplicationFeePkr ?? 250;
+
+    if (feeRequired) {
+      if (
+        !String(payment.transactionRef || '').trim() ||
+        !String(payment.senderPhone || '').trim() ||
+        !String(payment.senderAccountTitle || '').trim() ||
+        !String(payment.proofFileName || '').trim()
+      ) {
+        return res.status(400).json({
+          code: 'PAYMENT_PROOF_REQUIRED',
+          message:
+            'Transaction ID (TID), sender mobile number, account title, and payment screenshot are required.',
+        });
+      }
+    }
+
+    const totalMarks = Number(academic.totalMarks) || 1100;
+    const obtainedMarks = Number(academic.obtainedMarks) || 0;
+    const percentage = calcPercentage(obtainedMarks, totalMarks);
+    const today = new Date().toISOString().slice(0, 10);
+    const referenceNumber = await generateUniqueReference();
+
+    const paymentStatus = !feeRequired
+      ? 'Paid'
+      : payment.transactionRef && payment.proofFileName
+        ? 'Pending Verification'
+        : 'Unpaid';
+
+    const created = await ApplicationModel.create({
+      id: `app-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      referenceNumber,
+      scholarshipId: scholarship?.id ?? body.scholarshipId ?? 'custom',
+      scholarshipTitle:
+        scholarship?.title ?? body.scholarshipTitle ?? 'Scholar Motive Scholarship',
+      status: 'Submitted',
+      submittedAt: today,
+      personal: {
+        fullName: String(personal.fullName).trim(),
+        dateOfBirth: String(personal.dateOfBirth || ''),
+        gender: String(personal.gender || 'Not specified'),
+        phone: String(personal.phone).trim(),
+        email: String(personal.email || ''),
+        address: String(personal.address || ''),
+        area: String(personal.area || 'D.I. Khan City'),
+        guardianName: String(personal.guardianName || ''),
+        guardianPhone: String(personal.guardianPhone || ''),
+      },
+      education: {
+        matricInstitutionName: String(education.matricInstitutionName || ''),
+        currentClass: education.currentClass,
+        academicSession: String(education.academicSession || '2026–2027'),
+        board: String(education.board || 'BISE Dera Ismail Khan'),
+        rollNumber: String(education.rollNumber || ''),
+      },
+      academic: {
+        previousExam: String(academic.previousExam || ''),
+        previousClass: String(academic.previousClass || ''),
+        totalMarks,
+        obtainedMarks,
+        percentage,
+        grade: String(academic.grade || ''),
+        academicYear: String(academic.academicYear || '2026'),
+        marksheetFileName: String(academic.marksheetFileName || ''),
+        marksheetPreviewUrl: academic.marksheetPreviewUrl,
+      },
+      support: {
+        familyIncomeRange: String(support.familyIncomeRange || ''),
+        guardianOccupation: String(support.guardianOccupation || ''),
+        dependentsCount: String(support.dependentsCount || ''),
+        financialSupportNeed: String(support.financialSupportNeed || ''),
+      },
+      documents: Array.isArray(body.documents) ? body.documents : [],
+      payment: {
+        required: feeRequired,
+        amountPkr: feeRequired ? feeAmount : 0,
+        method: feeRequired ? String(payment.method || 'Easypaisa') : 'No Fee Required',
+        transactionRef: String(payment.transactionRef || 'N/A').trim(),
+        senderPhone: String(payment.senderPhone || '').trim(),
+        senderAccountTitle: String(payment.senderAccountTitle || '').trim(),
+        proofFileName: payment.proofFileName,
+        proofPreviewUrl: payment.proofPreviewUrl,
+        status: paymentStatus,
+      },
+      internalNotes: 'Submitted by student.',
+      history: [
+        {
+          id: `h-${Date.now()}`,
+          action: feeRequired
+            ? 'Application & payment proof submitted'
+            : 'Application submitted',
+          date: today,
+          by: 'Student Application Form',
+        },
+      ],
+    });
+
+    res.status(201).json({
+      data: created.toObject(),
+      message: 'Application submitted successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/applications/lookup', async (req, res, next) => {
+  try {
+    const ref = String(req.query.ref || '').trim().toUpperCase();
+    const phoneDigits = cleanPhone(req.query.phone || '');
+
+    if (!ref || !phoneDigits) {
+      return res.status(400).json({
+        code: 'MISSING_PARAMS',
+        message: 'Please provide both Application Reference Number and Phone Number.',
+      });
+    }
+
+    const candidates = await ApplicationModel.find({
+      referenceNumber: { $regex: new RegExp(`^${ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') },
+    }).lean();
+
+    const suffix = phoneDigits.slice(-8);
+    const match =
+      candidates.find((a) => cleanPhone(a.personal?.phone).endsWith(suffix)) ?? null;
+
+    res.json({ data: match });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/contact', async (req, res, next) => {
+  try {
+    const { name, phone, subject, message } = req.body || {};
+    if (!name || !phone || !subject || !message) {
+      return res.status(400).json({
+        code: 'VALIDATION_ERROR',
+        message: 'All inquiry fields are required.',
+      });
+    }
+
+    const inquiry = await ContactInquiryModel.create({
+      id: `inq-${Date.now()}`,
+      name: String(name).trim(),
+      phone: String(phone).trim(),
+      subject: String(subject).trim(),
+      message: String(message).trim(),
+      createdAt: new Date().toISOString().slice(0, 10),
+    });
+
+    res.status(201).json({
+      data: inquiry.toObject(),
+      message: 'Message received. Our team will contact you soon.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+export default router;

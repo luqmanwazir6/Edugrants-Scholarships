@@ -6,11 +6,15 @@ import type { ClassLevel, Scholarship, ScholarshipQueryParams } from '@/types/sc
 export const scholarshipService = {
   async list(params: ScholarshipQueryParams = {}): Promise<ApiResponse<Scholarship[]>> {
     if (!API_CONFIG.useMockApi) {
-      const qs = new URLSearchParams();
-      Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== '' && v !== 'all') qs.set(k, String(v));
-      });
-      return apiRequest<ApiResponse<Scholarship[]>>(`/scholarships?${qs.toString()}`);
+      try {
+        const qs = new URLSearchParams();
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== '' && v !== 'all') qs.set(k, String(v));
+        });
+        return await apiRequest<ApiResponse<Scholarship[]>>(`/scholarships?${qs.toString()}`);
+      } catch {
+        // Fallback to local store when backend is offline
+      }
     }
 
     const all = useAppStore.getState().scholarships;

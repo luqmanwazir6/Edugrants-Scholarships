@@ -5,7 +5,7 @@
   --color-primary-hover: #1E40AF;
   --color-accent: #FFC928;
   --color-accent-hover: #F2B912;
-  --color-navy: #102A43;
+  --color-navy: #0B1F56;
   --color-text-main: #0F172A;
   --color-text-secondary: #334155;
   --color-text-muted: #64748B;
@@ -13,8 +13,8 @@
   --color-border-soft: #E2E8F0;
   --color-success: #16A34A;
 
-  --font-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Outfit", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -27,8 +27,8 @@
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    color: #102A43;
-    letter-spacing: -0.02em;
+    color: #0B1F56;
+    letter-spacing: -0.025em;
   }
 
   body {

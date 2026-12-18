@@ -57,20 +57,20 @@ export function AdminOverviewPage() {
               to: '/admin/applications',
             },
             {
-              label: 'Student Records',
-              value: applications.length,
-              sub: 'Classes 9, 10, 11 & 12',
-              icon: Users,
-              tone: 'bg-[#F8FAFC] text-[#102A43] border border-[#E2E8F0]',
-              to: '/admin/students',
-            },
-            {
               label: 'Pending Payments',
               value: pendingPayments,
-              sub: 'Manual verification queue',
+              sub: 'Awaiting TID & screenshot approval',
               icon: CreditCard,
               tone: 'bg-[#FEF9C3] text-[#854D0E] border border-[#FDE047]',
               to: '/admin/payments',
+            },
+            {
+              label: 'Student Records',
+              value: applications.length,
+              sub: 'Class 9, 10, 1st Year & 2nd Year',
+              icon: Users,
+              tone: 'bg-[#F8FAFC] text-[#0B1F56] border border-[#E2E8F0]',
+              to: '/admin/students',
             },
             {
               label: 'Docs Awaiting Review',
@@ -83,7 +83,7 @@ export function AdminOverviewPage() {
             {
               label: 'Scholarships',
               value: scholarships.length,
-              sub: 'Configurable Class 9–12',
+              sub: 'Active Class 9–12 programs',
               icon: GraduationCap,
               tone: 'bg-emerald-50 text-[#15803D] border border-emerald-200',
               to: '/admin/scholarships',
@@ -91,7 +91,7 @@ export function AdminOverviewPage() {
             {
               label: 'Approved Applications',
               value: approvedCount,
-              sub: 'Committee cleared',
+              sub: 'Committee approved',
               icon: ShieldCheck,
               tone: 'bg-emerald-50 text-[#15803D] border border-emerald-200',
               to: '/admin/applications',
@@ -103,7 +103,7 @@ export function AdminOverviewPage() {
                 <Card hoverable className="flex items-start justify-between">
                   <div>
                     <p className="text-xs font-medium text-[#64748B]">{stat.label}</p>
-                    <p className="mt-1.5 text-2xl font-extrabold text-[#102A43]">
+                    <p className="mt-1.5 font-[var(--font-heading)] text-2xl font-bold text-[#0B1F56]">
                       {stat.value}
                     </p>
                     <p className="mt-1 text-xs font-semibold text-[#334155]">
@@ -123,8 +123,8 @@ export function AdminOverviewPage() {
 
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <MonthlyBarChart
-            title="Applications by Class (Demo)"
-            subtitle="Distribution across Class 9, 10, 11, and 12"
+            title="Applications by Class"
+            subtitle="Distribution across Class 9, Class 10, 1st Year, and 2nd Year"
             data={CLASS_DISTRIBUTION_METRICS}
           />
           <BreakdownBars
@@ -137,7 +137,7 @@ export function AdminOverviewPage() {
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <Card>
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#102A43]">
+              <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
                 Latest Applications
               </h2>
               <Link
@@ -154,7 +154,7 @@ export function AdminOverviewPage() {
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3.5 text-sm"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-bold text-[#102A43]">
+                    <p className="truncate font-bold text-[#0B1F56]">
                       {app.personal.fullName} ({app.referenceNumber})
                     </p>
                     <p className="truncate text-xs text-[#334155]">
@@ -169,18 +169,20 @@ export function AdminOverviewPage() {
           </Card>
 
           <Card>
-            <h2 className="text-lg font-bold text-[#102A43]">Admin Queues</h2>
+            <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
+              Quick Actions
+            </h2>
             <div className="mt-4 space-y-2.5">
               {[
                 { label: 'Review Applications', to: '/admin/applications' },
-                { label: 'Verify Payments & Proofs', to: '/admin/payments' },
+                { label: 'Verify Payments & Screenshots', to: '/admin/payments' },
                 { label: 'Verify Uploaded Documents', to: '/admin/documents' },
-                { label: 'Configure Fees & Methods', to: '/admin/settings' },
+                { label: 'Configure Fees & Payment Accounts', to: '/admin/settings' },
               ].map((q) => (
                 <Link
                   key={q.label}
                   to={q.to}
-                  className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 text-sm font-semibold text-[#102A43] transition hover:border-[#1D4ED8] hover:bg-[#F8FAFC]"
+                  className="flex items-center justify-between rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] px-4 py-3 text-sm font-semibold text-[#0B1F56] transition hover:border-[#1D4ED8] hover:bg-[#F8FAFC]"
                 >
                   <span>{q.label}</span>
                   <ArrowRight className="h-4 w-4 text-[#1D4ED8]" />

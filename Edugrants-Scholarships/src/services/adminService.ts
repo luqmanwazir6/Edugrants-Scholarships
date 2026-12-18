@@ -6,7 +6,11 @@ import type { SubmittedApplication } from '@/types/application';
 export const adminService = {
   async listApplications(): Promise<ApiResponse<SubmittedApplication[]>> {
     if (!API_CONFIG.useMockApi) {
-      return apiRequest<ApiResponse<SubmittedApplication[]>>('/admin/applications');
+      try {
+        return await apiRequest<ApiResponse<SubmittedApplication[]>>('/admin/applications');
+      } catch {
+        // Fallback to local store when offline
+      }
     }
     return { data: useAppStore.getState().submittedApplications };
   },

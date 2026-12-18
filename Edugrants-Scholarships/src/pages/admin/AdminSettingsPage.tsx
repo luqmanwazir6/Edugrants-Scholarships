@@ -39,11 +39,11 @@ export function AdminSettingsPage() {
     });
   };
 
-  const handleResetDemo = () => {
-    localStorage.removeItem('scholar-motive-white-v2');
+  const handleResetCache = () => {
+    localStorage.removeItem('scholar-motive-storage-v3');
     pushToast({
-      title: 'Demo dataset reset',
-      description: 'Reloading initial state...',
+      title: 'Local browser cache cleared',
+      description: 'Reloading default state...',
       variant: 'info',
     });
     setTimeout(() => window.location.reload(), 500);
@@ -52,13 +52,13 @@ export function AdminSettingsPage() {
   return (
     <AdminLayout
       title="Platform Settings"
-      subtitle="Configure application fees, payment methods, instructions, and form rules."
+      subtitle="Configure application fees, payment accounts, instructions, and form rules."
     >
       <div className="max-w-4xl space-y-6">
         <Card className="space-y-4">
           <div className="flex items-center gap-2.5">
             <CreditCard className="h-5 w-5 text-[#1D4ED8]" />
-            <h2 className="text-lg font-bold text-[#102A43]">
+            <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
               Payment &amp; Application Fee Configuration
             </h2>
           </div>
@@ -71,7 +71,7 @@ export function AdminSettingsPage() {
               onChange={(e) => setDefaultFee(e.target.value)}
             />
             <div className="flex items-end pb-2">
-              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#102A43]">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#0B1F56]">
                 <input
                   type="checkbox"
                   checked={defaultPayRequired}
@@ -83,7 +83,7 @@ export function AdminSettingsPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#102A43]">
+            <label className="mb-1.5 block text-sm font-medium text-[#0B1F56]">
               Global Manual Payment Instructions
             </label>
             <textarea
@@ -95,8 +95,8 @@ export function AdminSettingsPage() {
           </div>
 
           <div className="space-y-3 pt-2">
-            <p className="text-sm font-bold text-[#102A43]">
-              Configurable Payment Methods
+            <p className="text-sm font-bold text-[#0B1F56]">
+              Payment Receiving Accounts
             </p>
             {methods.map((method, idx) => (
               <div
@@ -104,7 +104,7 @@ export function AdminSettingsPage() {
                 className="grid gap-3 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 sm:grid-cols-3"
               >
                 <div className="sm:col-span-3 flex items-center justify-between">
-                  <span className="font-bold text-[#102A43]">{method.name}</span>
+                  <span className="font-bold text-[#0B1F56]">{method.name}</span>
                   <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
                     <input
                       type="checkbox"
@@ -161,7 +161,7 @@ export function AdminSettingsPage() {
         <Card className="space-y-4">
           <div className="flex items-center gap-2.5">
             <FileText className="h-5 w-5 text-[#1D4ED8]" />
-            <h2 className="text-lg font-bold text-[#102A43]">
+            <h2 className="font-[var(--font-heading)] text-lg font-bold text-[#0B1F56]">
               Contact &amp; Form Requirements
             </h2>
           </div>
@@ -179,7 +179,7 @@ export function AdminSettingsPage() {
             />
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#102A43]">
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-[#0B1F56]">
             <input
               type="checkbox"
               checked={requireSupportDefault}
@@ -192,10 +192,10 @@ export function AdminSettingsPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={handleResetDemo}
+              onClick={handleResetCache}
               leftIcon={<RotateCcw className="h-4 w-4" />}
             >
-              Reset Demo Storage
+              Reset Local Cache
             </Button>
             <Button
               size="sm"

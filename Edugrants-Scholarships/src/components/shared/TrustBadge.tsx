@@ -6,7 +6,7 @@ interface TrustBadgeProps {
 }
 
 export function TrustBadge({
-  text = 'Dera Ismail Khan · Classes 9, 10, 11 & 12 Scholarship Portal (Demo)',
+  text = 'Dera Ismail Khan · Classes 9, 10, 1st Year & 2nd Year Scholarship Portal',
 }: TrustBadgeProps) {
   return (
     <motion.div

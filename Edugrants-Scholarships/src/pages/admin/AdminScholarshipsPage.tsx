@@ -58,7 +58,7 @@ export function AdminScholarshipsPage() {
                 className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] pl-10 pr-4 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
               />
             </div>
-            <div className="w-48">
+            <div className="w-full sm:w-52">
               <Select
                 aria-label="Filter by class"
                 value={classFilter}
@@ -67,8 +67,8 @@ export function AdminScholarshipsPage() {
                   { label: 'All Classes (9–12)', value: 'all' },
                   { label: 'Class 9', value: 'Class 9' },
                   { label: 'Class 10', value: 'Class 10' },
-                  { label: 'Class 11', value: 'Class 11' },
-                  { label: 'Class 12', value: 'Class 12' },
+                  { label: '1st Year (Class 11)', value: 'Class 11' },
+                  { label: '2nd Year (Class 12)', value: 'Class 12' },
                 ]}
               />
             </div>
@@ -85,7 +85,53 @@ export function AdminScholarshipsPage() {
           </Button>
         </Card>
 
-        <Card padding="none" className="overflow-hidden">
+        {/* Mobile Cards */}
+        <div className="space-y-3 md:hidden">
+          {filtered.map((item) => (
+            <Card key={item.id} padding="sm" className="space-y-3">
+              <div>
+                <p className="font-bold text-[#0B1F56]">{item.title}</p>
+                <p className="text-xs text-[#64748B]">
+                  {item.scholarshipType} · {item.awardAmount}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Badge variant="sky">{item.classLevels.join(', ')}</Badge>
+                <Badge variant="blue">Min {item.minPercentage}%</Badge>
+                <Badge variant={item.paymentRequired ? 'yellow' : 'success'}>
+                  {item.paymentRequired && item.applicationFeePkr > 0
+                    ? `PKR ${item.applicationFeePkr}`
+                    : 'No Fee'}
+                </Badge>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => {
+                    setEditing(item);
+                    setModalOpen(true);
+                  }}
+                  leftIcon={<Pencil className="h-3.5 w-3.5" />}
+                >
+                  Edit
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => setDeleteTarget(item)}
+                  leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                >
+                  Delete
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <Card padding="none" className="hidden overflow-hidden md:block">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-left text-sm">
               <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-bold uppercase text-[#64748B]">
@@ -103,7 +149,7 @@ export function AdminScholarshipsPage() {
                 {filtered.map((item) => (
                   <tr key={item.id} className="hover:bg-[#F8FAFC]">
                     <td className="px-6 py-4">
-                      <p className="font-bold text-[#102A43]">{item.title}</p>
+                      <p className="font-bold text-[#0B1F56]">{item.title}</p>
                       <p className="text-xs text-[#64748B]">
                         {item.scholarshipType} · {item.awardAmount}
                       </p>
