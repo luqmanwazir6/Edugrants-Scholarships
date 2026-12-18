@@ -255,7 +255,11 @@ export async function connectDatabase() {
 
   if (!connectPromise) {
     connectPromise = mongoose
-      .connect(finalUri, { bufferCommands: false, serverSelectionTimeoutMS: 5000 })
+      .connect(finalUri, {
+        dbName: 'scholarmotive',
+        bufferCommands: false,
+        serverSelectionTimeoutMS: 8000,
+      })
       .then(async () => {
         if (!seededOnce) {
           await seedDatabaseIfEmpty();

@@ -3,7 +3,7 @@ import type { ApiErrorPayload } from '@/types/api';
 export const API_CONFIG = {
   baseUrl: import.meta.env.VITE_API_BASE_URL ?? '/api',
   useMockApi: import.meta.env.VITE_ENABLE_MOCK_API === 'true',
-  timeoutMs: 12000,
+  timeoutMs: 25000,
 };
 
 let memoryToken: string | null = null;

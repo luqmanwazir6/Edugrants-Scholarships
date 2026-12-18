@@ -1,4 +1,4 @@
-import { API_CONFIG } from '@/services/apiClient';
+import { getFileFromIdb, saveFileToIdb } from './idbFiles';
 
 export interface ProcessedFileResult {
   fileName: string;
@@ -21,7 +21,7 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-async function compressImageToDataUrl(file: File, maxDim = 1100): Promise<string> {
+async function compressImageToDataUrl(file: File, maxDim = 900): Promise<string> {
   const rawUrl = await readAsDataUrl(file);
   return new Promise((resolve) => {
     const img = new Image();
@@ -38,7 +38,7 @@ async function compressImageToDataUrl(file: File, maxDim = 1100): Promise<string
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
-      resolve(canvas.toDataURL('image/jpeg', 0.78));
+      resolve(canvas.toDataURL('image/jpeg', 0.72));
     };
     img.onerror = () => resolve(rawUrl);
     img.src = rawUrl;
@@ -46,52 +46,43 @@ async function compressImageToDataUrl(file: File, maxDim = 1100): Promise<string
 }
 
 /**
- * Processes an uploaded file so it persists reliably across page refreshes,
- * browser exits, and backend submissions.
- * Attempts server upload first when API is active; falls back to persistent Data URL.
+ * Compresses images & reads files into IndexedDB (avoiding the 5MB localStorage limit).
+ * Returns a lightweight `idb://...` reference that resolves cleanly for previews and MongoDB submission.
  */
 export async function processPersistentUpload(file: File): Promise<ProcessedFileResult> {
   const fileName = file.name;
   const fileSize = formatSize(file.size);
   const fileType = file.type || 'application/octet-stream';
 
-  if (!API_CONFIG.useMockApi) {
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await fetch(`${API_CONFIG.baseUrl}/uploads`, {
-        method: 'POST',
-        body: formData,
-      });
-      if (res.ok) {
-        const json = (await res.json()) as {
-          data?: { url?: string; fileName?: string; fileSize?: string; fileType?: string };
-        };
-        if (json.data?.url) {
-          return {
-            fileName: json.data.fileName || fileName,
-            fileSize: json.data.fileSize || fileSize,
-            fileType: json.data.fileType || fileType,
-            previewUrl: json.data.url,
-          };
-        }
-      }
-    } catch {
-      // Fall back to client-side persistent Data URL when backend is offline
-    }
+  let dataUrl: string | undefined;
+  if (fileType.startsWith('image/')) {
+    dataUrl = await compressImageToDataUrl(file);
+  } else if (file.size <= 2 * 1024 * 1024) {
+    dataUrl = await readAsDataUrl(file);
   }
 
-  let previewUrl: string | undefined;
-  if (fileType.startsWith('image/')) {
-    previewUrl = await compressImageToDataUrl(file);
-  } else if (file.size <= 1.5 * 1024 * 1024) {
-    previewUrl = await readAsDataUrl(file);
+  if (dataUrl) {
+    const key = `sm-file-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    await saveFileToIdb(key, dataUrl);
+    return {
+      fileName,
+      fileSize,
+      fileType,
+      previewUrl: `idb://${key}`,
+    };
   }
 
   return {
     fileName,
     fileSize,
     fileType,
-    previewUrl,
+    previewUrl: undefined,
   };
+}
+
+export async function resolvePersistentUrl(url?: string): Promise<string | undefined> {
+  if (!url) return undefined;
+  if (!url.startsWith('idb://')) return url;
+  const key = url.slice('idb://'.length);
+  return getFileFromIdb(key);
 }

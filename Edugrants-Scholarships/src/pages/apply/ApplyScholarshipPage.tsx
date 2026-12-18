@@ -33,7 +33,7 @@ import type {
   ScholarshipDocumentRequirement,
 } from '@/types/scholarship';
 import { cn } from '@/utils/cn';
-import { processPersistentUpload } from '@/utils/fileStorage';
+import { processPersistentUpload, resolvePersistentUrl } from '@/utils/fileStorage';
 import { calculatePercentage } from '@/utils/marks';
 
 const STEP_LABELS = [
@@ -73,11 +73,17 @@ function ApplyScholarshipWizard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmNewProfile, setConfirmNewProfile] = useState(false);
   const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [paymentThumbUrl, setPaymentThumbUrl] = useState<string | undefined>(undefined);
   const [previewFile, setPreviewFile] = useState<{
     name: string;
     url?: string;
     type?: string;
   } | null>(null);
+
+  const openPreview = async (name: string, url?: string, type?: string) => {
+    const resolved = await resolvePersistentUrl(url);
+    setPreviewFile({ name, url: resolved, type });
+  };
 
   const scholarships = useAppStore((s) => s.scholarships);
   const adminSettings = useAppStore((s) => s.adminSettings);
@@ -110,6 +116,16 @@ function ApplyScholarshipWizard() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    void resolvePersistentUrl(draft.paymentProofPreviewUrl).then((url) => {
+      if (active) setPaymentThumbUrl(url);
+    });
+    return () => {
+      active = false;
+    };
+  }, [draft.paymentProofPreviewUrl]);
 
   const scholarship =
     scholarships.find((s) => s.id === draft.scholarshipId) ?? scholarships[0];
@@ -764,10 +780,10 @@ function ApplyScholarshipWizard() {
                             size="sm"
                             variant="outline"
                             onClick={() =>
-                              setPreviewFile({
-                                name: draft.marksheetFileName,
-                                url: draft.marksheetPreviewUrl,
-                              })
+                              void openPreview(
+                                draft.marksheetFileName,
+                                draft.marksheetPreviewUrl,
+                              )
                             }
                             leftIcon={<Eye className="h-3.5 w-3.5" />}
                           >
@@ -932,11 +948,11 @@ function ApplyScholarshipWizard() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    setPreviewFile({
-                                      name: uploaded.fileName,
-                                      url: uploaded.previewUrl,
-                                      type: uploaded.fileType,
-                                    })
+                                    void openPreview(
+                                      uploaded.fileName,
+                                      uploaded.previewUrl,
+                                      uploaded.fileType,
+                                    )
                                   }
                                   className="cursor-pointer rounded-lg px-2 py-1 font-semibold text-[#1D4ED8] hover:bg-[#EFF6FF]"
                                 >
@@ -1248,13 +1264,19 @@ function ApplyScholarshipWizard() {
                             </label>
                           </div>
 
-                          {draft.paymentProofPreviewUrl && (
+                          {draft.paymentProofName && (
                             <div className="mt-3 flex items-center gap-3 rounded-xl border border-[#E2E8F0] bg-white p-2.5">
-                              <img
-                                src={draft.paymentProofPreviewUrl}
-                                alt="Payment screenshot preview"
-                                className="h-16 w-16 rounded-lg border border-[#E2E8F0] object-cover"
-                              />
+                              {paymentThumbUrl ? (
+                                <img
+                                  src={paymentThumbUrl}
+                                  alt="Payment screenshot preview"
+                                  className="h-16 w-16 rounded-lg border border-[#E2E8F0] object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-16 w-16 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#1D4ED8]">
+                                  <FileText className="h-6 w-6" />
+                                </div>
+                              )}
                               <div className="min-w-0 flex-1">
                                 <p className="truncate text-xs font-bold text-[#0B1F56]">
                                   {draft.paymentProofName}
@@ -1262,10 +1284,10 @@ function ApplyScholarshipWizard() {
                                 <button
                                   type="button"
                                   onClick={() =>
-                                    setPreviewFile({
-                                      name: draft.paymentProofName,
-                                      url: draft.paymentProofPreviewUrl,
-                                    })
+                                    void openPreview(
+                                      draft.paymentProofName,
+                                      draft.paymentProofPreviewUrl,
+                                    )
                                   }
                                   className="mt-1 inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#1D4ED8] hover:underline"
                                 >

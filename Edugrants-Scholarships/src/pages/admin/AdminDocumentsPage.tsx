@@ -1,16 +1,22 @@
 import { useState } from 'react';
-import { CheckCircle2, FileCheck2, XCircle } from 'lucide-react';
+import { CheckCircle2, Eye, FileCheck2, FileText, XCircle } from 'lucide-react';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
 import { Select } from '@/components/ui/Select';
 import { useAppStore } from '@/store/useAppStore';
 
 export function AdminDocumentsPage() {
   const [statusFilter, setStatusFilter] = useState('all');
   const [reasonInput, setReasonInput] = useState('');
+  const [previewDoc, setPreviewDoc] = useState<{
+    name: string;
+    url?: string;
+    type?: string;
+  } | null>(null);
 
   const applications = useAppStore((s) => s.submittedApplications);
   const verifyDoc = useAppStore((s) => s.verifyApplicationDocument);
@@ -44,7 +50,7 @@ export function AdminDocumentsPage() {
               onChange={(e) => setReasonInput(e.target.value)}
             />
           </div>
-          <div className="w-52">
+          <div className="w-full sm:w-52">
             <Select
               label="Filter Status"
               value={statusFilter}
@@ -72,7 +78,7 @@ export function AdminDocumentsPage() {
                 </div>
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-bold text-[#102A43]">{doc.fileName}</p>
+                    <p className="font-bold text-[#0B1F56]">{doc.fileName}</p>
                     <Badge
                       variant={
                         doc.status === 'Verified'
@@ -97,6 +103,20 @@ export function AdminDocumentsPage() {
               </div>
 
               <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setPreviewDoc({
+                      name: doc.fileName,
+                      url: doc.previewUrl,
+                      type: doc.fileType,
+                    })
+                  }
+                  leftIcon={<Eye className="h-4 w-4 text-[#1D4ED8]" />}
+                >
+                  View
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -126,6 +146,41 @@ export function AdminDocumentsPage() {
           ))}
         </div>
       </div>
+
+      <Modal
+        open={previewDoc !== null}
+        onClose={() => setPreviewDoc(null)}
+        title={previewDoc?.name}
+        size="md"
+      >
+        {previewDoc &&
+          (previewDoc.url ? (
+            previewDoc.type?.includes('pdf') ||
+            previewDoc.name.toLowerCase().endsWith('.pdf') ? (
+              <iframe
+                src={previewDoc.url}
+                title={previewDoc.name}
+                className="h-80 w-full rounded-xl border border-[#E2E8F0]"
+              />
+            ) : (
+              <img
+                src={previewDoc.url}
+                alt={previewDoc.name}
+                className="max-h-96 w-full rounded-xl object-contain"
+              />
+            )
+          ) : (
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-8 text-center">
+              <FileText className="mx-auto h-10 w-10 text-[#1D4ED8]" />
+              <p className="mt-2 text-sm font-bold text-[#0B1F56]">
+                {previewDoc.name}
+              </p>
+              <p className="text-xs text-[#64748B]">
+                No image preview stored for this file.
+              </p>
+            </div>
+          ))}
+      </Modal>
     </AdminLayout>
   );
 }

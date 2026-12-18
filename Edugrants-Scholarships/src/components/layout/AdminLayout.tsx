@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  RefreshCw,
   Settings,
   ShieldCheck,
   Users,
@@ -40,10 +41,12 @@ const adminNav = [
 
 export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const navigate = useNavigate();
   const adminAuthenticated = useAppStore((s) => s.adminAuthenticated);
   const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
   const syncAdminData = useAppStore((s) => s.syncAdminData);
+  const pushToast = useAppStore((s) => s.pushToast);
 
   useEffect(() => {
     if (!adminAuthenticated) {
@@ -144,6 +147,21 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  setRefreshing(true);
+                  await syncAdminData();
+                  setRefreshing(false);
+                  pushToast({ title: 'Synced latest data', variant: 'info' });
+                }}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#0B1F56] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+              >
+                <RefreshCw
+                  className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')}
+                />
+                <span className="hidden sm:inline">Refresh</span>
+              </button>
               <Badge variant="blue">Admin</Badge>
             </div>
           </header>

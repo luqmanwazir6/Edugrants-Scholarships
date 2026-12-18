@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import {
   INITIAL_ADMIN_SETTINGS,
   INITIAL_SUBMITTED_APPLICATIONS,
@@ -18,7 +18,55 @@ import type {
   SubmittedApplication,
 } from '@/types/application';
 import type { Scholarship } from '@/types/scholarship';
+import { resolvePersistentUrl } from '@/utils/fileStorage';
 import { calculatePercentage } from '@/utils/marks';
+
+const safeStateStorage: StateStorage = {
+  getItem: (name) => {
+    try {
+      return localStorage.getItem(name);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (name, value) => {
+    try {
+      localStorage.removeItem('scholar-motive-white-v2');
+      localStorage.removeItem('scholar-motive-storage-v3');
+      localStorage.setItem(name, value);
+    } catch {
+      // Never crash the app if browser localStorage quota is full
+    }
+  },
+  removeItem: (name) => {
+    try {
+      localStorage.removeItem(name);
+    } catch {
+      // Ignore
+    }
+  },
+};
+
+function stripInlineBase64FromApp(app: SubmittedApplication | null): SubmittedApplication | null {
+  if (!app) return null;
+  const keepIfNotBase64 = (val?: string) =>
+    val && !val.startsWith('data:') ? val : undefined;
+  return {
+    ...app,
+    academic: {
+      ...app.academic,
+      marksheetPreviewUrl: keepIfNotBase64(app.academic.marksheetPreviewUrl),
+    },
+    documents: app.documents.map((d) => ({
+      ...d,
+      previewUrl: keepIfNotBase64(d.previewUrl),
+    })),
+    payment: {
+      ...app.payment,
+      proofPreviewUrl: keepIfNotBase64(app.payment.proofPreviewUrl),
+    },
+  };
+}
 
 export interface ToastMessage {
   id: string;
@@ -338,6 +386,15 @@ export const useAppStore = create<AppState>()(
               ? 'Pending Verification'
               : 'Unpaid';
 
+        const resolvedMarksheetUrl = await resolvePersistentUrl(draft.marksheetPreviewUrl);
+        const resolvedProofUrl = await resolvePersistentUrl(draft.paymentProofPreviewUrl);
+        const resolvedDocs = await Promise.all(
+          draft.documents.map(async (d) => ({
+            ...d,
+            previewUrl: await resolvePersistentUrl(d.previewUrl),
+          })),
+        );
+
         const localPayload: SubmittedApplication = {
           id: `app-${Date.now()}`,
           referenceNumber: refNum,
@@ -372,7 +429,7 @@ export const useAppStore = create<AppState>()(
             grade: draft.grade,
             academicYear: draft.academicYear,
             marksheetFileName: draft.marksheetFileName,
-            marksheetPreviewUrl: draft.marksheetPreviewUrl,
+            marksheetPreviewUrl: resolvedMarksheetUrl,
           },
           support: {
             familyIncomeRange: draft.familyIncomeRange,
@@ -380,7 +437,7 @@ export const useAppStore = create<AppState>()(
             dependentsCount: draft.dependentsCount,
             financialSupportNeed: draft.financialSupportNeed,
           },
-          documents: draft.documents,
+          documents: resolvedDocs,
           payment: {
             required: feeRequired,
             amountPkr: feeRequired ? feeAmount : 0,
@@ -389,7 +446,7 @@ export const useAppStore = create<AppState>()(
             senderPhone: draft.senderPhone || '',
             senderAccountTitle: draft.senderAccountTitle || '',
             proofFileName: draft.paymentProofName || undefined,
-            proofPreviewUrl: draft.paymentProofPreviewUrl,
+            proofPreviewUrl: resolvedProofUrl,
             status: paymentStatus,
           },
           internalNotes: 'Submitted by student.',
@@ -677,13 +734,13 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'scholar-motive-storage-v3',
+      name: 'scholar-motive-storage-v4',
+      storage: createJSONStorage(() => safeStateStorage),
       partialize: (state) => ({
         scholarships: state.scholarships,
-        submittedApplications: state.submittedApplications,
         applicationDraft: state.applicationDraft,
         draftStep: state.draftStep,
-        lastSubmittedApp: state.lastSubmittedApp,
+        lastSubmittedApp: stripInlineBase64FromApp(state.lastSubmittedApp),
         studentDraftCache: state.studentDraftCache,
         studentUser: state.studentUser,
         localStudentAccounts: state.localStudentAccounts,
@@ -691,7 +748,6 @@ export const useAppStore = create<AppState>()(
         adminSettings: state.adminSettings,
         adminAuthenticated: state.adminAuthenticated,
         adminToken: state.adminToken,
-        contactInquiries: state.contactInquiries,
       }),
       onRehydrateStorage: () => (state) => {
         if (state?.adminToken) {
