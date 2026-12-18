@@ -34,6 +34,33 @@ export interface RecentSubmissionSummary {
   submittedAt: string;
 }
 
+export interface StudentSessionUser {
+  id: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  token?: string;
+}
+
+export interface LocalStudentAccount {
+  id: string;
+  fullName: string;
+  phone: string;
+  email: string;
+  password: string;
+}
+
+interface SavedStudentProgress {
+  draft: ApplicationDraft;
+  step: number;
+  lastSubmittedApp: SubmittedApplication | null;
+}
+
+function getStudentKey(user: StudentSessionUser | null): string {
+  if (!user) return 'guest';
+  return user.phone.replace(/\D/g, '') || user.id;
+}
+
 const createInitialDraft = (scholarshipId = INITIAL_SCHOLARSHIPS[0]?.id ?? ''): ApplicationDraft => ({
   scholarshipId,
   fullName: '',
@@ -78,6 +105,9 @@ interface AppState {
   applicationDraft: ApplicationDraft;
   draftStep: number;
   lastSubmittedApp: SubmittedApplication | null;
+  studentDraftCache: Record<string, SavedStudentProgress>;
+  studentUser: StudentSessionUser | null;
+  localStudentAccounts: LocalStudentAccount[];
   recentSubmissions: RecentSubmissionSummary[];
   adminSettings: AdminPlatformSettings;
   adminAuthenticated: boolean;
@@ -85,6 +115,9 @@ interface AppState {
   contactInquiries: ContactInquiry[];
   toasts: ToastMessage[];
 
+  setStudentUser: (user: StudentSessionUser | null) => void;
+  logoutStudent: () => void;
+  registerLocalStudentAccount: (acc: LocalStudentAccount) => void;
   setDraftStep: (step: number) => void;
   updateDraft: (patch: Partial<ApplicationDraft>) => void;
   resetDraft: (scholarshipId?: string) => void;
@@ -133,12 +166,89 @@ export const useAppStore = create<AppState>()(
       applicationDraft: createInitialDraft(),
       draftStep: 1,
       lastSubmittedApp: null,
+      studentDraftCache: {},
+      studentUser: null,
+      localStudentAccounts: [],
       recentSubmissions: [],
       adminSettings: INITIAL_ADMIN_SETTINGS,
       adminAuthenticated: false,
       adminToken: null,
       contactInquiries: [],
       toasts: [],
+
+      registerLocalStudentAccount: (acc) => {
+        set((state) => ({
+          localStudentAccounts: [
+            acc,
+            ...state.localStudentAccounts.filter((a) => a.phone !== acc.phone),
+          ],
+        }));
+      },
+
+      setStudentUser: (user) => {
+        const state = get();
+        const prevKey = getStudentKey(state.studentUser);
+        const nextCache: Record<string, SavedStudentProgress> = {
+          ...state.studentDraftCache,
+        };
+        if (state.studentUser) {
+          nextCache[prevKey] = {
+            draft: state.applicationDraft,
+            step: state.draftStep,
+            lastSubmittedApp: state.lastSubmittedApp,
+          };
+        }
+
+        if (!user) {
+          set({
+            studentUser: null,
+            studentDraftCache: nextCache,
+          });
+          return;
+        }
+
+        const nextKey = getStudentKey(user);
+        const existingSaved = nextCache[nextKey];
+        const defaultSchId = state.scholarships[0]?.id ?? '';
+        const baseDraft = existingSaved
+          ? existingSaved.draft
+          : createInitialDraft(state.applicationDraft.scholarshipId || defaultSchId);
+
+        const mergedDraft: ApplicationDraft = {
+          ...baseDraft,
+          fullName: baseDraft.fullName || user.fullName,
+          phone: baseDraft.phone || user.phone,
+          email: baseDraft.email || user.email || '',
+        };
+
+        set({
+          studentUser: user,
+          studentDraftCache: nextCache,
+          applicationDraft: mergedDraft,
+          draftStep: existingSaved ? existingSaved.step : 1,
+          lastSubmittedApp: existingSaved ? existingSaved.lastSubmittedApp : null,
+        });
+      },
+
+      logoutStudent: () => {
+        const state = get();
+        const key = getStudentKey(state.studentUser);
+        const nextCache = state.studentUser
+          ? {
+              ...state.studentDraftCache,
+              [key]: {
+                draft: state.applicationDraft,
+                step: state.draftStep,
+                lastSubmittedApp: state.lastSubmittedApp,
+              },
+            }
+          : state.studentDraftCache;
+
+        set({
+          studentUser: null,
+          studentDraftCache: nextCache,
+        });
+      },
 
       setDraftStep: (step) => set({ draftStep: Math.min(8, Math.max(1, step)) }),
 
@@ -307,10 +417,10 @@ export const useAppStore = create<AppState>()(
               finalRecord = res.data;
             }
           } catch (err) {
-            if (err instanceof ApiError && err.status !== 0 && err.status < 500) {
+            if (err instanceof ApiError && (err.status === 400 || err.status === 422)) {
               throw err;
             }
-            // Offline fallback stores locally
+            // Offline / DB not configured fallback stores locally
           }
         }
 
@@ -574,6 +684,9 @@ export const useAppStore = create<AppState>()(
         applicationDraft: state.applicationDraft,
         draftStep: state.draftStep,
         lastSubmittedApp: state.lastSubmittedApp,
+        studentDraftCache: state.studentDraftCache,
+        studentUser: state.studentUser,
+        localStudentAccounts: state.localStudentAccounts,
         recentSubmissions: state.recentSubmissions,
         adminSettings: state.adminSettings,
         adminAuthenticated: state.adminAuthenticated,

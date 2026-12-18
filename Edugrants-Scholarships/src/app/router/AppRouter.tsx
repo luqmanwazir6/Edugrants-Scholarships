@@ -23,6 +23,11 @@ const StatusLookupPage = lazy(() =>
     default: m.StatusLookupPage,
   })),
 );
+const StudentLoginPage = lazy(() =>
+  import('@/pages/auth/StudentLoginPage').then((m) => ({
+    default: m.StudentLoginPage,
+  })),
+);
 const AdminLoginPage = lazy(() =>
   import('@/pages/admin/AdminLoginPage').then((m) => ({
     default: m.AdminLoginPage,
@@ -93,6 +98,7 @@ export function AppRouter() {
         <Routes>
           {/* Simple Public Website */}
           <Route path="/" element={<HomePage />} />
+          <Route path="/signin" element={<StudentLoginPage />} />
           <Route path="/apply" element={<ApplyScholarshipPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />

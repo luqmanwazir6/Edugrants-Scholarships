@@ -1,9 +1,12 @@
+import bcrypt from 'bcryptjs';
 import express from 'express';
+import jwt from 'jsonwebtoken';
 import { uploadMiddleware } from '../middleware/upload.js';
 import { AdminSettingsModel } from '../models/AdminSettings.js';
 import { ApplicationModel } from '../models/Application.js';
 import { ContactInquiryModel } from '../models/ContactInquiry.js';
 import { ScholarshipModel } from '../models/Scholarship.js';
+import { StudentUserModel } from '../models/StudentUser.js';
 
 const router = express.Router();
 
@@ -86,7 +89,9 @@ router.post('/uploads', uploadMiddleware.single('file'), (req, res) => {
   const sizeKb = Math.max(1, Math.round(req.file.size / 1024));
   const fileSize =
     sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
-  const url = `/uploads/${req.file.filename}`;
+  const url = req.file.buffer
+    ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+    : `/uploads/${req.file.filename}`;
   return res.status(201).json({
     data: {
       url,
@@ -283,6 +288,115 @@ router.post('/contact', async (req, res, next) => {
     res.status(201).json({
       data: inquiry.toObject(),
       message: 'Message received. Our team will contact you soon.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/student/register', async (req, res, next) => {
+  try {
+    const { fullName, phone, email = '', password } = req.body || {};
+    const normalizedPhone = cleanPhone(phone);
+
+    if (!String(fullName || '').trim() || normalizedPhone.length < 10 || !password || String(password).length < 4) {
+      return res.status(400).json({
+        code: 'VALIDATION_ERROR',
+        message: 'Full name, valid mobile number (10+ digits), and password (min 4 chars) are required.',
+      });
+    }
+
+    const existing = await StudentUserModel.findOne({ phone: normalizedPhone });
+    if (existing) {
+      return res.status(409).json({
+        code: 'ALREADY_EXISTS',
+        message: 'An account with this mobile number already exists. Please Sign In.',
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 10);
+    const created = await StudentUserModel.create({
+      id: `stu-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      fullName: String(fullName).trim(),
+      phone: normalizedPhone,
+      rawPhone: String(phone).trim(),
+      email: String(email || '').trim().toLowerCase(),
+      passwordHash,
+    });
+
+    const secret = process.env.JWT_SECRET || 'scholar-motive-local-dev-secret-2026';
+    const token = jwt.sign(
+      { sub: created.id, phone: created.phone, role: 'student' },
+      secret,
+      { expiresIn: '30d' },
+    );
+
+    return res.status(201).json({
+      data: {
+        id: created.id,
+        fullName: created.fullName,
+        phone: created.rawPhone,
+        email: created.email,
+        role: 'student',
+        token,
+      },
+      message: 'Account created! Opening your scholarship form.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/student/login', async (req, res, next) => {
+  try {
+    const { identifier, password } = req.body || {};
+    const rawId = String(identifier || '').trim();
+    if (!rawId || !password) {
+      return res.status(400).json({
+        code: 'VALIDATION_ERROR',
+        message: 'Mobile number (or email) and password are required.',
+      });
+    }
+
+    const digits = cleanPhone(rawId);
+    const user = await StudentUserModel.findOne(
+      rawId.includes('@')
+        ? { email: rawId.toLowerCase() }
+        : { phone: digits },
+    );
+
+    if (!user) {
+      return res.status(401).json({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Account not found or wrong password. New student? Tap Create Account.',
+      });
+    }
+
+    const valid = await bcrypt.compare(String(password), user.passwordHash);
+    if (!valid) {
+      return res.status(401).json({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid mobile number or password.',
+      });
+    }
+
+    const secret = process.env.JWT_SECRET || 'scholar-motive-local-dev-secret-2026';
+    const token = jwt.sign(
+      { sub: user.id, phone: user.phone, role: 'student' },
+      secret,
+      { expiresIn: '30d' },
+    );
+
+    return res.json({
+      data: {
+        id: user.id,
+        fullName: user.fullName,
+        phone: user.rawPhone,
+        email: user.email,
+        role: 'student',
+        token,
+      },
+      message: 'Signed in successfully.',
     });
   } catch (err) {
     next(err);

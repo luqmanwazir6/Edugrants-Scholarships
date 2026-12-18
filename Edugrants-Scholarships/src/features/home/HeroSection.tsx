@@ -114,7 +114,7 @@ export function HeroSection() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-[#16A34A]" />
-                No student login required
+                Sign in once · Progress auto-saved
               </span>
             </div>
           </div>

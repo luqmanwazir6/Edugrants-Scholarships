@@ -231,24 +231,55 @@ const DEFAULT_SETTINGS = {
   requireSupportSectionByDefault: true,
 };
 
+let connectPromise = null;
+let seededOnce = false;
+
 export async function connectDatabase() {
-  const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/scholarmotive';
-  await mongoose.connect(uri);
-  console.log('Connected to MongoDB');
-  await seedDatabaseIfEmpty();
+  if (mongoose.connection.readyState === 1) {
+    if (!seededOnce) {
+      await seedDatabaseIfEmpty();
+      seededOnce = true;
+    }
+    return;
+  }
+
+  const uri = process.env.MONGODB_URI;
+  if (!uri && process.env.VERCEL) {
+    const err = new Error('MONGODB_URI environment variable is not configured.');
+    err.status = 503;
+    err.code = 'DB_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const finalUri = uri || 'mongodb://127.0.0.1:27017/scholarmotive';
+
+  if (!connectPromise) {
+    connectPromise = mongoose
+      .connect(finalUri, { bufferCommands: false, serverSelectionTimeoutMS: 5000 })
+      .then(async () => {
+        if (!seededOnce) {
+          await seedDatabaseIfEmpty();
+          seededOnce = true;
+        }
+      })
+      .catch((err) => {
+        connectPromise = null;
+        throw err;
+      });
+  }
+
+  await connectPromise;
 }
 
 export async function seedDatabaseIfEmpty() {
   const schCount = await ScholarshipModel.countDocuments();
   if (schCount === 0) {
     await ScholarshipModel.insertMany(DEFAULT_SCHOLARSHIPS);
-    console.log('Seeded default scholarships');
   }
 
   const settings = await AdminSettingsModel.findOne({ key: 'singleton' });
   if (!settings) {
     await AdminSettingsModel.create(DEFAULT_SETTINGS);
-    console.log('Seeded default admin settings');
   }
 
   const adminEmail = (process.env.ADMIN_EMAIL || 'admin@scholarmotive.pk').toLowerCase();
@@ -262,6 +293,5 @@ export async function seedDatabaseIfEmpty() {
       name: 'Scholar Motive Admin',
       role: 'admin',
     });
-    console.log(`Seeded admin account: ${adminEmail}`);
   }
 }

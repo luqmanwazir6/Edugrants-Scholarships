@@ -14,10 +14,10 @@ export const applicationService = {
           `/applications/lookup?ref=${encodeURIComponent(referenceNumber)}&phone=${encodeURIComponent(phone)}`,
         );
       } catch (err) {
-        if (err instanceof ApiError && err.status !== 0 && err.status < 500) {
+        if (err instanceof ApiError && (err.status === 400 || err.status === 422)) {
           throw err;
         }
-        // Fallback to local store when offline
+        // Fallback to local store when API/DB is offline or not yet configured
       }
     }
 

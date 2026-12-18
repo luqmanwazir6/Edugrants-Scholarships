@@ -16,7 +16,7 @@ import {
   Upload,
   UserPlus,
 } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { PublicLayout } from '@/components/layout/PublicLayout';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge } from '@/components/ui/Badge';
@@ -55,7 +55,20 @@ const CLASS_DISPLAY: Record<ClassLevel, string> = {
 };
 
 export function ApplyScholarshipPage() {
+  const studentUser = useAppStore((s) => s.studentUser);
+  const location = useLocation();
+
+  if (!studentUser) {
+    const target = `${location.pathname}${location.search}`;
+    return <Navigate to={`/signin?redirect=${encodeURIComponent(target)}`} replace />;
+  }
+
+  return <ApplyScholarshipWizard />;
+}
+
+function ApplyScholarshipWizard() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [stepError, setStepError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmNewProfile, setConfirmNewProfile] = useState(false);
@@ -68,6 +81,8 @@ export function ApplyScholarshipPage() {
 
   const scholarships = useAppStore((s) => s.scholarships);
   const adminSettings = useAppStore((s) => s.adminSettings);
+  const studentUser = useAppStore((s) => s.studentUser);
+  const logoutStudent = useAppStore((s) => s.logoutStudent);
   const draft = useAppStore((s) => s.applicationDraft);
   const step = useAppStore((s) => s.draftStep);
   const submittedRecord = useAppStore((s) => s.lastSubmittedApp);
@@ -338,11 +353,12 @@ export function ApplyScholarshipPage() {
       {/* Top Stepper Header with Persistent Progress & Fill Another Profile */}
       <section className="border-b border-[#E2E8F0] bg-[#FFFFFF] py-6 sm:py-8">
         <div className="mx-auto max-w-2xl px-4">
-          {/* Top Utility Bar: Auto-saved indicator + Fill Another Profile */}
+          {/* Top Utility Bar: Signed-in Student, Auto-saved indicator + Fill Another Profile + Another Login */}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#DCE7F9] bg-[#F8FBFF] px-3.5 py-2.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-[#0B1F56]">
               <span className="h-2 w-2 rounded-full bg-[#16A34A]" />
               <span>
+                {studentUser?.fullName ? `${studentUser.fullName} · ` : ''}
                 {step === 8
                   ? 'Application Submitted & Saved'
                   : hasSavedProgress
@@ -351,20 +367,32 @@ export function ApplyScholarshipPage() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (hasSavedProgress && step < 8) {
-                  setConfirmNewProfile(true);
-                } else {
-                  handleStartAnotherProfile();
-                }
-              }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold text-[#0B1F56] shadow-2xs transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-            >
-              <UserPlus className="h-3.5 w-3.5 text-[#1D4ED8]" />
-              <span>Fill Another Profile</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (hasSavedProgress && step < 8) {
+                    setConfirmNewProfile(true);
+                  } else {
+                    handleStartAnotherProfile();
+                  }
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold text-[#0B1F56] shadow-2xs transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+              >
+                <UserPlus className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                <span>Fill Another Profile</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  logoutStudent();
+                  navigate('/signin?switch=1&redirect=/apply');
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#E2E8F0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#475569] transition hover:border-[#1D4ED8] hover:text-[#0B1F56]"
+              >
+                <span>Another Login</span>
+              </button>
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-2">
