@@ -362,6 +362,29 @@ export function AdminApplicationsPage() {
               <h3 className="text-sm font-bold text-[#0B1F56]">
                 Documents Verification ({selected.documents.length})
               </h3>
+              {selected.academic.marksheetFileName && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCE7F9] bg-[#F8FBFF] p-3 text-xs">
+                  <div>
+                    <p className="font-bold text-[#0B1F56]">
+                      Step 3 Marksheet: {selected.academic.marksheetFileName}
+                    </p>
+                    <p className="text-[#64748B]">Uploaded in Academic Marks step</p>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setPreviewDoc({
+                        name: selected.academic.marksheetFileName,
+                        url: selected.academic.marksheetPreviewUrl,
+                      })
+                    }
+                    leftIcon={<Eye className="h-3.5 w-3.5 text-[#1D4ED8]" />}
+                  >
+                    View Marksheet
+                  </Button>
+                </div>
+              )}
               <div className="mt-2.5 space-y-2">
                 {selected.documents.map((doc) => (
                   <div
@@ -448,7 +471,7 @@ export function AdminApplicationsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
-                  Internal Notes
+                  Internal Notes (Admin Only)
                 </label>
                 <textarea
                   rows={2}
@@ -467,36 +490,51 @@ export function AdminApplicationsPage() {
                     })
                   }
                 >
-                  Save Note
+                  Save Internal Note
                 </Button>
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase text-[#64748B]">
-                  Request Missing Information / Documents
+                <label className="mb-1 block text-xs font-bold uppercase text-[#1D4ED8]">
+                  Message / Reason Shown to Student (Check Status)
                 </label>
                 <textarea
                   rows={2}
                   value={missingMsg}
                   onChange={(e) => setMissingMsg(e.target.value)}
+                  placeholder="Write reason for rejection, missing docs, or approval note..."
                   className="w-full rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-2.5 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none"
                 />
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-2"
-                  onClick={() =>
-                    updateReview(selected.id, {
-                      status: 'Documents Required',
-                      missingInfoMessage: missingMsg,
-                      internalNotes: noteDraft,
-                      historyAction: `Requested missing info: ${missingMsg || 'Documents'}`,
-                    })
-                  }
-                  leftIcon={<FileWarning className="h-3.5 w-3.5 text-[#854D0E]" />}
-                >
-                  Request Missing Info
-                </Button>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      updateReview(selected.id, {
+                        missingInfoMessage: missingMsg.trim(),
+                        internalNotes: noteDraft,
+                        historyAction: 'Updated student status message',
+                      })
+                    }
+                  >
+                    Save Student Note
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      updateReview(selected.id, {
+                        status: 'Documents Required',
+                        missingInfoMessage: missingMsg.trim(),
+                        internalNotes: noteDraft,
+                        historyAction: `Requested missing info: ${missingMsg || 'Documents'}`,
+                      })
+                    }
+                    leftIcon={<FileWarning className="h-3.5 w-3.5 text-[#854D0E]" />}
+                  >
+                    Request Missing Info
+                  </Button>
+                </div>
               </div>
             </div>
 
@@ -523,6 +561,11 @@ export function AdminApplicationsPage() {
                     updateReview(selected.id, {
                       status: st,
                       internalNotes: noteDraft,
+                      missingInfoMessage:
+                        missingMsg.trim() ||
+                        (st === 'Rejected' && rejectReason.trim()
+                          ? rejectReason.trim()
+                          : selected.missingInfoMessage),
                       historyAction: `Admin marked application ${st}`,
                     })
                   }

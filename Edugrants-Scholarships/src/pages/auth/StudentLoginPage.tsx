@@ -37,6 +37,8 @@ export function StudentLoginPage() {
   const navigate = useNavigate();
   const studentUser = useAppStore((s) => s.studentUser);
   const setStudentUser = useAppStore((s) => s.setStudentUser);
+  const setAdminAuthenticated = useAppStore((s) => s.setAdminAuthenticated);
+  const syncAdminData = useAppStore((s) => s.syncAdminData);
   const pushToast = useAppStore((s) => s.pushToast);
 
   const redirectTo = searchParams.get('redirect') || '/apply';
@@ -69,7 +71,18 @@ export function StudentLoginPage() {
   const onLogin = async (values: StudentLoginValues) => {
     setAuthError(null);
     try {
-      const res = await authService.loginStudent(values);
+      const res = await authService.loginUnified(values);
+      if (res.data.role === 'admin') {
+        setAdminAuthenticated(true, res.data.token ?? null);
+        await syncAdminData();
+        pushToast({
+          title: 'Signed in to Admin Dashboard',
+          variant: 'success',
+        });
+        navigate('/admin', { replace: true });
+        return;
+      }
+
       setStudentUser(res.data);
       pushToast({
         title: `Welcome back, ${res.data.fullName}`,
@@ -106,8 +119,12 @@ export function StudentLoginPage() {
 
   return (
     <AuthLayout
-      title={mode === 'login' ? 'Student Sign In' : 'Create Student Account'}
-      subtitle="Sign in first to open your Class 9–12 scholarship application form and keep your progress saved."
+      title={mode === 'login' ? 'Sign In to Scholar Motive' : 'Create Student Account'}
+      subtitle={
+        mode === 'login'
+          ? 'Sign in with your account credentials to continue.'
+          : 'Create your student account in seconds to open the scholarship application form.'
+      }
     >
       {/* Mode Switcher Tabs */}
       <div className="mb-5 grid grid-cols-2 gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1">
@@ -147,7 +164,7 @@ export function StudentLoginPage() {
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8]" />
         <span>
           {mode === 'login'
-            ? 'Enter your mobile number and password to open or resume your scholarship form.'
+            ? 'Enter your mobile number or email and password to access your form or dashboard.'
             : 'New applicant? Create your simple account in 10 seconds to unlock the application form.'}
         </span>
       </div>
@@ -162,9 +179,9 @@ export function StudentLoginPage() {
       {mode === 'login' ? (
         <form onSubmit={loginForm.handleSubmit(onLogin)} className="space-y-4">
           <Input
-            label="Mobile Number (or Email) *"
+            label="Mobile Number or Email *"
             type="text"
-            placeholder="03XX-XXXXXXX"
+            placeholder="03XX-XXXXXXX or email@example.com"
             leftIcon={<Phone className="h-4 w-4" />}
             error={loginForm.formState.errors.identifier?.message}
             {...loginForm.register('identifier')}
@@ -197,7 +214,7 @@ export function StudentLoginPage() {
             className="w-full"
             rightIcon={<ArrowRight className="h-4 w-4" />}
           >
-            Sign In &amp; Open Form
+            Sign In
           </Button>
 
           <p className="pt-1 text-center text-xs text-[#64748B]">

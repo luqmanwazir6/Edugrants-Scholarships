@@ -3,6 +3,9 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  CreditCard,
+  FileCheck2,
+  MessageSquareText,
   Search,
   ShieldCheck,
   XCircle,
@@ -53,8 +56,8 @@ export function StatusLookupPage() {
             Check Application Status
           </h1>
           <p className="mt-2 text-sm text-[#475569] sm:text-base">
-            Enter your Application Reference Number and Mobile Number to see if your
-            form and fee payment have been approved.
+            Enter your Application Reference Number and Mobile Number to check your
+            application, documents, and payment verification status.
           </p>
         </div>
       </section>
@@ -125,17 +128,15 @@ export function StatusLookupPage() {
 
         {result && (
           <Card className="space-y-5 border-[#1D4ED8]/35">
-            {/* Decision Banner */}
+            {/* Overall Decision Banner */}
             {result.status === 'Approved' ? (
               <div className="flex items-start gap-3 rounded-2xl border border-[#16A34A]/30 bg-[#16A34A]/10 p-4 text-[#15803D]">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
-                  <p className="text-sm font-extrabold">
-                    Application Approved!
-                  </p>
+                  <p className="text-sm font-extrabold">Application Approved!</p>
                   <p className="text-xs">
-                    Your scholarship application has been approved by the Scholar Motive
-                    committee.
+                    Congratulations! Your scholarship application has been approved by
+                    the Scholar Motive committee.
                   </p>
                 </div>
               </div>
@@ -143,10 +144,23 @@ export function StatusLookupPage() {
               <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-700">
                 <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
                 <div>
-                  <p className="text-sm font-extrabold">Application Not Approved</p>
-                  <p className="text-xs">
+                  <p className="text-sm font-extrabold">Application Rejected</p>
+                  <p className="mt-0.5 text-xs">
                     {result.missingInfoMessage ||
-                      'Contact support for further details regarding this application.'}
+                      'Your application was not approved. Check the payment and document remarks below or contact support.'}
+                  </p>
+                </div>
+              </div>
+            ) : result.status === 'Documents Required' ? (
+              <div className="flex items-start gap-3 rounded-2xl border border-[#FFC928] bg-[#FFC928]/15 p-4 text-[#854D0E]">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+                <div>
+                  <p className="text-sm font-extrabold">
+                    Action Required: Missing or Unclear Information
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#0B1F56]">
+                    {result.missingInfoMessage ||
+                      'Please review the document status details below and contact support.'}
                   </p>
                 </div>
               </div>
@@ -159,10 +173,12 @@ export function StatusLookupPage() {
                   </p>
                   <p className="text-xs text-[#334155]">
                     {result.payment.status === 'Pending Verification'
-                      ? 'Your fee screenshot & TID are awaiting admin verification.'
+                      ? 'Your fee payment proof is awaiting admin verification.'
                       : result.payment.status === 'Paid'
-                        ? 'Your fee payment is verified. Application is under committee review.'
-                        : 'Check updates below for current progress.'}
+                        ? 'Your fee payment is verified and your application is under review.'
+                        : result.payment.status === 'Rejected'
+                          ? 'Your payment proof was rejected — see reason below.'
+                          : 'Your application is currently being reviewed by the admin team.'}
                   </p>
                 </div>
               </div>
@@ -192,7 +208,11 @@ export function StatusLookupPage() {
                 {
                   label: 'Docs Verified',
                   done:
-                    result.status === 'Verified' || result.status === 'Approved',
+                    result.status === 'Verified' ||
+                    result.status === 'Approved' ||
+                    (result.documents.length > 0 &&
+                      result.documents.every((d) => d.status === 'Verified')),
+                  rejected: result.documents.some((d) => d.status === 'Rejected'),
                 },
                 {
                   label: 'Final Decision',
@@ -222,6 +242,7 @@ export function StatusLookupPage() {
               ))}
             </div>
 
+            {/* Student Info Grid */}
             <div className="grid gap-3 text-xs sm:grid-cols-2">
               <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3">
                 <p className="text-[#64748B]">Scholarship Program</p>
@@ -236,59 +257,108 @@ export function StatusLookupPage() {
                   {result.academic.totalMarks} ({result.academic.percentage}%)
                 </p>
               </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3">
-                <p className="text-[#64748B]">Payment Status</p>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <PaymentStatusBadge status={result.payment.status} />
-                  {result.payment.transactionRef && (
-                    <span className="font-mono text-[11px] text-[#64748B]">
-                      TID: {result.payment.transactionRef}
-                    </span>
+            </div>
+
+            {/* Admin Note / Remarks (shown whenever admin added a note) */}
+            {result.missingInfoMessage &&
+              result.status !== 'Rejected' &&
+              result.status !== 'Documents Required' && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-3.5 text-xs text-[#0B1F56]">
+                  <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8]" />
+                  <div>
+                    <p className="font-bold">Admin Note</p>
+                    <p className="mt-0.5 text-[#334155]">
+                      {result.missingInfoMessage}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+            {/* Payment Verification Summary */}
+            <div className="rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-xs font-bold uppercase text-[#0B1F56]">
+                  <CreditCard className="h-4 w-4 text-[#1D4ED8]" />
+                  Payment Status
+                </span>
+                <PaymentStatusBadge status={result.payment.status} />
+              </div>
+              <p className="text-xs text-[#334155]">
+                Method: <strong>{result.payment.method}</strong> · Amount:{' '}
+                <strong>
+                  {result.payment.required
+                    ? `PKR ${result.payment.amountPkr}`
+                    : 'No Fee'}
+                </strong>{' '}
+                {result.payment.transactionRef &&
+                  result.payment.transactionRef !== 'N/A' && (
+                    <>
+                      · TID:{' '}
+                      <span className="font-mono font-bold text-[#0B1F56]">
+                        {result.payment.transactionRef}
+                      </span>
+                    </>
                   )}
-                </div>
-              </div>
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#FFFFFF] p-3">
-                <p className="text-[#64748B]">Submitted Date</p>
-                <p className="mt-0.5 font-bold text-[#0B1F56]">
-                  {result.submittedAt}
-                </p>
-              </div>
-            </div>
-
-            {result.payment.rejectionReason && result.payment.status === 'Rejected' && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
-                <strong>Payment Note:</strong> {result.payment.rejectionReason}
-              </div>
-            )}
-
-            {result.missingInfoMessage && result.status !== 'Rejected' && (
-              <div className="rounded-xl border border-[#FFC928] bg-[#FFC928]/15 p-3 text-xs font-medium text-[#0B1F56]">
-                <strong>Action Requested:</strong> {result.missingInfoMessage}
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <p className="text-xs font-bold uppercase text-[#64748B]">
-                Activity Timeline
               </p>
-              {result.history.map((h) => (
-                <div
-                  key={h.id}
-                  className="flex items-center justify-between gap-2 text-xs text-[#64748B]"
-                >
-                  <span className="flex items-center gap-1.5 text-[#0F172A]">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#16A34A]" />
-                    {h.action}
-                  </span>
-                  <span className="shrink-0">{h.date}</span>
+              {result.payment.status === 'Rejected' && (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-xs font-medium text-red-700">
+                  <strong>Payment Rejected Reason:</strong>{' '}
+                  {result.payment.rejectionReason ||
+                    'Payment details or screenshot could not be verified.'}
                 </div>
-              ))}
+              )}
+              {result.payment.status === 'Paid' && (
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-[#16A34A]">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <span>Your fee payment has been verified and approved.</span>
+                </p>
+              )}
             </div>
 
-            <div className="flex flex-wrap gap-2 pt-2">
+            {/* Documents Verification Summary */}
+            {result.documents.length > 0 && (
+              <div className="space-y-2 rounded-2xl border border-[#E2E8F0] bg-[#FFFFFF] p-4">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase text-[#0B1F56]">
+                  <FileCheck2 className="h-4 w-4 text-[#1D4ED8]" />
+                  Documents Verification ({result.documents.length})
+                </p>
+                <div className="space-y-2">
+                  {result.documents.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[#0B1F56]">
+                          {doc.label}
+                        </span>
+                        <Badge
+                          variant={
+                            doc.status === 'Verified'
+                              ? 'success'
+                              : doc.status === 'Rejected'
+                                ? 'danger'
+                                : 'yellow'
+                          }
+                        >
+                          {doc.status === 'Verified' ? 'Approved' : doc.status}
+                        </Badge>
+                      </div>
+                      {doc.status === 'Rejected' && doc.rejectionReason && (
+                        <p className="mt-1 font-medium text-red-600">
+                          Reason: {doc.rejectionReason}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <Link to="/apply">
                 <Button variant="outline" size="sm">
-                  Fill Another Profile
+                  Go to Application Form
                 </Button>
               </Link>
               <Badge variant="neutral">Need help? Call 03369057588</Badge>

@@ -84,12 +84,6 @@ export function Footer() {
               >
                 Terms
               </button>
-              <Link
-                to="/admin"
-                className="rounded-full border border-[#E2E8F0] px-3 py-1 text-xs font-semibold text-[#0B1F56] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
-              >
-                Admin Portal
-              </Link>
             </div>
           </div>
         </div>

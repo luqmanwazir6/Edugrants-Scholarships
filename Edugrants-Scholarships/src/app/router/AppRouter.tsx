@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ScrollToTop } from '@/components/layout/ScrollToTop';
 import { HomePage } from '@/pages/home/HomePage';
 
@@ -28,11 +28,6 @@ const StudentLoginPage = lazy(() =>
     default: m.StudentLoginPage,
   })),
 );
-const AdminLoginPage = lazy(() =>
-  import('@/pages/admin/AdminLoginPage').then((m) => ({
-    default: m.AdminLoginPage,
-  })),
-);
 const AdminOverviewPage = lazy(() =>
   import('@/pages/admin/AdminOverviewPage').then((m) => ({
     default: m.AdminOverviewPage,
@@ -43,19 +38,9 @@ const AdminApplicationsPage = lazy(() =>
     default: m.AdminApplicationsPage,
   })),
 );
-const AdminStudentsPage = lazy(() =>
-  import('@/pages/admin/AdminStudentsPage').then((m) => ({
-    default: m.AdminStudentsPage,
-  })),
-);
 const AdminScholarshipsPage = lazy(() =>
   import('@/pages/admin/AdminScholarshipsPage').then((m) => ({
     default: m.AdminScholarshipsPage,
-  })),
-);
-const AdminDocumentsPage = lazy(() =>
-  import('@/pages/admin/AdminDocumentsPage').then((m) => ({
-    default: m.AdminDocumentsPage,
   })),
 );
 const AdminPaymentsPage = lazy(() =>
@@ -96,7 +81,7 @@ export function AppRouter() {
       <ScrollToTop />
       <Suspense fallback={<RouteFallback />}>
         <Routes>
-          {/* Simple Public Website */}
+          {/* Public Website */}
           <Route path="/" element={<HomePage />} />
           <Route path="/signin" element={<StudentLoginPage />} />
           <Route path="/apply" element={<ApplyScholarshipPage />} />
@@ -104,13 +89,13 @@ export function AppRouter() {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/status" element={<StatusLookupPage />} />
 
-          {/* Protected Admin Console (Demo Gate) */}
-          <Route path="/admin/login" element={<AdminLoginPage />} />
+          {/* Protected Admin Console (Signed in via unified /signin) */}
+          <Route path="/admin/login" element={<Navigate to="/signin" replace />} />
           <Route path="/admin" element={<AdminOverviewPage />} />
           <Route path="/admin/applications" element={<AdminApplicationsPage />} />
-          <Route path="/admin/students" element={<AdminStudentsPage />} />
+          <Route path="/admin/students" element={<Navigate to="/admin/applications" replace />} />
+          <Route path="/admin/documents" element={<Navigate to="/admin/applications" replace />} />
           <Route path="/admin/scholarships" element={<AdminScholarshipsPage />} />
-          <Route path="/admin/documents" element={<AdminDocumentsPage />} />
           <Route path="/admin/payments" element={<AdminPaymentsPage />} />
           <Route path="/admin/reports" element={<AdminReportsPage />} />
           <Route path="/admin/settings" element={<AdminSettingsPage />} />

@@ -24,6 +24,8 @@ export interface StudentUser {
   token?: string;
 }
 
+export type UnifiedAuthUser = AdminUser | StudentUser;
+
 const FALLBACK_ADMIN_EMAIL = 'admin@scholarmotive.pk';
 const FALLBACK_ADMIN_PASS = 'ScholarAdmin@2026';
 
@@ -129,15 +131,19 @@ export const authService = {
     };
   },
 
-  async loginStudent(
+  async loginUnified(
     payload: StudentLoginValues,
-  ): Promise<ApiResponse<StudentUser>> {
+  ): Promise<ApiResponse<UnifiedAuthUser>> {
     if (!API_CONFIG.useMockApi) {
       try {
-        return await apiRequest<ApiResponse<StudentUser>>('/student/login', {
+        const res = await apiRequest<ApiResponse<UnifiedAuthUser>>('/auth/login', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
+        if (res.data.role === 'admin' && res.data.token) {
+          setAuthToken(res.data.token);
+        }
+        return res;
       } catch (err) {
         const isBackendAuthError =
           err instanceof ApiError &&
@@ -148,8 +154,23 @@ export const authService = {
       }
     }
 
-    const store = useAppStore.getState();
     const rawId = payload.identifier.trim();
+    if (
+      rawId.toLowerCase() === FALLBACK_ADMIN_EMAIL &&
+      payload.password === FALLBACK_ADMIN_PASS
+    ) {
+      return {
+        data: {
+          id: 'admin-local-01',
+          email: FALLBACK_ADMIN_EMAIL,
+          name: 'Scholar Motive Admin',
+          role: 'admin',
+        },
+        message: 'Signed in to Admin Dashboard.',
+      };
+    }
+
+    const store = useAppStore.getState();
     const digits = cleanPhone(rawId);
 
     const found = store.localStudentAccounts.find((acc) =>
@@ -161,8 +182,7 @@ export const authService = {
     if (!found || found.password !== payload.password) {
       throw new ApiError({
         code: 'INVALID_CREDENTIALS',
-        message:
-          'Account not found or wrong password. New student? Switch to Create Account.',
+        message: 'Invalid mobile number/email or password.',
         status: 401,
       });
     }

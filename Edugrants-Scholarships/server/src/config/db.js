@@ -286,16 +286,27 @@ export async function seedDatabaseIfEmpty() {
     await AdminSettingsModel.create(DEFAULT_SETTINGS);
   }
 
-  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@scholarmotive.pk').toLowerCase();
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@scholarmotive.pk').trim().toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || 'ScholarAdmin@2026';
+
+  if (process.env.ADMIN_EMAIL && adminEmail !== 'admin@scholarmotive.pk') {
+    await AdminUserModel.deleteMany({ email: 'admin@scholarmotive.pk' });
+  }
+
   const existingAdmin = await AdminUserModel.findOne({ email: adminEmail });
   if (!existingAdmin) {
-    const password = process.env.ADMIN_PASSWORD || 'ScholarAdmin@2026';
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(adminPassword, 10);
     await AdminUserModel.create({
       email: adminEmail,
       passwordHash,
       name: 'Scholar Motive Admin',
       role: 'admin',
     });
+  } else if (process.env.ADMIN_PASSWORD) {
+    const matches = await bcrypt.compare(adminPassword, existingAdmin.passwordHash);
+    if (!matches) {
+      existingAdmin.passwordHash = await bcrypt.hash(adminPassword, 10);
+      await existingAdmin.save();
+    }
   }
 }

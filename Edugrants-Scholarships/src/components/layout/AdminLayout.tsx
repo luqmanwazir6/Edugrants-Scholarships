@@ -4,7 +4,6 @@ import {
   BarChart3,
   ClipboardCheck,
   CreditCard,
-  FileCheck2,
   GraduationCap,
   Home,
   LayoutDashboard,
@@ -13,7 +12,6 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
-  Users,
   X,
 } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
@@ -32,8 +30,6 @@ const adminNav = [
   { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
   { label: 'Applications', to: '/admin/applications', icon: ClipboardCheck, end: false },
   { label: 'Payments', to: '/admin/payments', icon: CreditCard, end: false },
-  { label: 'Documents', to: '/admin/documents', icon: FileCheck2, end: false },
-  { label: 'Students', to: '/admin/students', icon: Users, end: false },
   { label: 'Scholarships', to: '/admin/scholarships', icon: GraduationCap, end: false },
   { label: 'Reports', to: '/admin/reports', icon: BarChart3, end: false },
   { label: 'Settings', to: '/admin/settings', icon: Settings, end: false },
@@ -50,7 +46,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
 
   useEffect(() => {
     if (!adminAuthenticated) {
-      navigate('/admin/login', { replace: true });
+      navigate('/signin', { replace: true });
       return;
     }
     void syncAdminData();
@@ -87,7 +83,7 @@ export function AdminLayout({ title, subtitle, children }: AdminLayoutProps) {
 
   const handleLogout = () => {
     setAdminAuthenticated(false, null);
-    navigate('/admin/login');
+    navigate('/signin');
   };
 
   return (

@@ -3,6 +3,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import { uploadMiddleware } from '../middleware/upload.js';
 import { AdminSettingsModel } from '../models/AdminSettings.js';
+import { AdminUserModel } from '../models/AdminUser.js';
 import { ApplicationModel } from '../models/Application.js';
 import { ContactInquiryModel } from '../models/ContactInquiry.js';
 import { ScholarshipModel } from '../models/Scholarship.js';
@@ -393,6 +394,78 @@ router.post('/student/login', async (req, res, next) => {
         fullName: user.fullName,
         phone: user.rawPhone,
         email: user.email,
+        role: 'student',
+        token,
+      },
+      message: 'Signed in successfully.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/auth/login', async (req, res, next) => {
+  try {
+    const { identifier, password } = req.body || {};
+    const rawId = String(identifier || '').trim();
+    if (!rawId || !password) {
+      return res.status(400).json({
+        code: 'VALIDATION_ERROR',
+        message: 'Mobile number or email and password are required.',
+      });
+    }
+
+    const secret = process.env.JWT_SECRET || 'scholar-motive-local-dev-secret-2026';
+
+    if (rawId.includes('@')) {
+      const adminUser = await AdminUserModel.findOne({
+        email: rawId.toLowerCase(),
+      });
+      if (adminUser && (await bcrypt.compare(String(password), adminUser.passwordHash))) {
+        const token = jwt.sign(
+          { sub: adminUser._id.toString(), email: adminUser.email, role: 'admin' },
+          secret,
+          { expiresIn: '7d' },
+        );
+        return res.json({
+          data: {
+            id: adminUser._id.toString(),
+            email: adminUser.email,
+            name: adminUser.name,
+            role: 'admin',
+            token,
+          },
+          message: 'Signed in to Admin Dashboard.',
+        });
+      }
+    }
+
+    const digits = cleanPhone(rawId);
+    const studentUser = await StudentUserModel.findOne(
+      rawId.includes('@')
+        ? { email: rawId.toLowerCase() }
+        : { phone: digits },
+    );
+
+    if (!studentUser || !(await bcrypt.compare(String(password), studentUser.passwordHash))) {
+      return res.status(401).json({
+        code: 'INVALID_CREDENTIALS',
+        message: 'Invalid mobile number/email or password.',
+      });
+    }
+
+    const token = jwt.sign(
+      { sub: studentUser.id, phone: studentUser.phone, role: 'student' },
+      secret,
+      { expiresIn: '30d' },
+    );
+
+    return res.json({
+      data: {
+        id: studentUser.id,
+        fullName: studentUser.fullName,
+        phone: studentUser.rawPhone,
+        email: studentUser.email,
         role: 'student',
         token,
       },

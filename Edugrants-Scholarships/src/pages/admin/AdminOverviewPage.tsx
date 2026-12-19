@@ -5,7 +5,6 @@ import {
   FileCheck2,
   GraduationCap,
   ShieldCheck,
-  Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AdminLayout } from '@/components/layout/AdminLayout';
@@ -65,20 +64,12 @@ export function AdminOverviewPage() {
               to: '/admin/payments',
             },
             {
-              label: 'Student Records',
-              value: applications.length,
-              sub: 'Class 9, 10, 1st Year & 2nd Year',
-              icon: Users,
-              tone: 'bg-[#F8FAFC] text-[#0B1F56] border border-[#E2E8F0]',
-              to: '/admin/students',
-            },
-            {
               label: 'Docs Awaiting Review',
               value: docsPending,
-              sub: 'Marksheets, B-Forms & Income',
+              sub: 'Verify inside Applications',
               icon: FileCheck2,
               tone: 'bg-indigo-50 text-indigo-700 border border-indigo-200',
-              to: '/admin/documents',
+              to: '/admin/applications',
             },
             {
               label: 'Scholarships',
@@ -174,9 +165,9 @@ export function AdminOverviewPage() {
             </h2>
             <div className="mt-4 space-y-2.5">
               {[
-                { label: 'Review Applications', to: '/admin/applications' },
+                { label: 'Review Applications & Documents', to: '/admin/applications' },
                 { label: 'Verify Payments & Screenshots', to: '/admin/payments' },
-                { label: 'Verify Uploaded Documents', to: '/admin/documents' },
+                { label: 'Manage Scholarship Programs', to: '/admin/scholarships' },
                 { label: 'Configure Fees & Payment Accounts', to: '/admin/settings' },
               ].map((q) => (
                 <Link
